@@ -6,8 +6,8 @@ uid="uid://dvbu2y2b488wg"
 path.s3tc="res://.godot/imported/soldier_head.png-d0ef51a3de06e0e61013608a7e6f97f1.s3tc.ctex"
 path.etc2="res://.godot/imported/soldier_head.png-d0ef51a3de06e0e61013608a7e6f97f1.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"imported_formats": ["lossless"],
+"vram_texture": false
 }
 
 [deps]
@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/soldier_head.png-d0ef51a3de06e0e61013608a7e6f
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
