@@ -4,6 +4,7 @@ extends Control
 const JOYSTICK_RADIUS := 78.0
 const DEAD_ZONE := 0.12
 const SETTINGS_BUTTON := Vector2(0.90, 0.12)
+const MAIN_MENU_SCENE := "res://ui/MainMenu.tscn"
 const NOCLIP_BUTTON := Vector2(0.75, 0.50)
 const BOT_BUTTON := Vector2(0.75, 0.65)
 const SETTINGS_SLIDER_Y := 0.52
@@ -79,6 +80,12 @@ func _input(event: InputEvent) -> void:
 func _begin_touch(index: int, pos: Vector2) -> void:
 	var viewport_size := get_viewport_rect().size
 	if settings_open:
+		if _main_menu_button_rect(viewport_size).has_point(pos):
+			settings_open = false
+			get_viewport().set_input_as_handled()
+			_log_debug("RETURN_TO_MAIN_MENU")
+			get_tree().change_scene_to_file(MAIN_MENU_SCENE)
+			return
 		if pos.distance_to(_point(SETTINGS_BUTTON, viewport_size)) < 48.0:
 			settings_open = false
 		elif _settings_slider_hit(pos, viewport_size):
@@ -268,3 +275,12 @@ func _draw_settings(viewport_size: Vector2) -> void:
 	draw_circle(Vector2(knob_x, y), 13.0, Color(0.25, 0.72, 1.0, 1.0))
 	draw_string(font, Vector2(left, y + 34.0), "SLOW", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
 	draw_string(font, Vector2(right - 40.0, y + 34.0), "FAST", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+	var menu_button := _main_menu_button_rect(viewport_size)
+	draw_rect(menu_button, Color(0.62, 0.22, 0.18, 0.96), true)
+	draw_rect(menu_button, Color(0.92, 0.88, 0.78, 0.9), false, 1.5)
+	var label := "MAIN MENU"
+	var label_size := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	draw_string(font, menu_button.position + Vector2((menu_button.size.x - label_size) * 0.5, menu_button.size.y * 0.68), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+
+func _main_menu_button_rect(viewport_size: Vector2) -> Rect2:
+	return Rect2(Vector2(viewport_size.x * 0.32, viewport_size.y * 0.62), Vector2(viewport_size.x * 0.36, viewport_size.y * 0.065))
