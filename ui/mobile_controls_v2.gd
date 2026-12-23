@@ -7,6 +7,7 @@ const SETTINGS_BUTTON := Vector2(0.90, 0.12)
 const MAIN_MENU_SCENE := "res://ui/MainMenu.tscn"
 const NOCLIP_BUTTON := Vector2(0.75, 0.50)
 const BOT_BUTTON := Vector2(0.75, 0.65)
+const CAM_BUTTON := Vector2(0.75, 0.35)
 const SETTINGS_SLIDER_Y := 0.52
 const BUTTON_RADIUS := 43.0
 const WEAPON_RADIUS := 22.0
@@ -113,6 +114,8 @@ func _begin_touch(index: int, pos: Vector2) -> void:
 			_toggle_noclip()
 		elif button == "bot":
 			_spawn_fake_player()
+		elif button == "cam":
+			_cycle_camera_mode()
 		else:
 			held_buttons[button] = index
 			if button.begins_with("weapon"):
@@ -140,6 +143,7 @@ func _end_touch(index: int) -> void:
 		_log_debug("LOOK_TOUCH_END | id=%d" % index)
 	if index == settings_touch_id:
 		settings_touch_id = -1
+		_save_settings()
 	for button in held_buttons.keys():
 		if held_buttons[button] == index:
 			held_buttons.erase(button)
@@ -170,6 +174,8 @@ func _button_at(pos: Vector2, viewport_size: Vector2) -> String:
 		return "crouch"
 	if pos.distance_to(_point(Vector2(0.88, 0.49), viewport_size)) < 48.0:
 		return "fire"
+	if pos.distance_to(_point(CAM_BUTTON, viewport_size)) < 38.0:
+		return "cam"
 	if pos.distance_to(_point(NOCLIP_BUTTON, viewport_size)) < 38.0:
 		return "noclip"
 	if pos.distance_to(_point(BOT_BUTTON, viewport_size)) < 38.0:
@@ -226,6 +232,27 @@ func _update_sensitivity(pos: Vector2) -> void:
 	var amount := clampf((pos.x / viewport_size.x - 0.30) / 0.40, 0.0, 1.0)
 	touch_sensitivity = lerpf(0.5, 5.0, amount)
 
+func _save_settings() -> void:
+	var config := ConfigFile.new()
+	config.set_value("touch", "sensitivity", touch_sensitivity)
+	var error := config.save("user://mobile_settings.cfg")
+	if error != OK:
+		_log_debug("SETTINGS_SAVE_FAILED | error=%d" % error)
+	else:
+		_log_debug("SETTINGS_SAVED | sensitivity=%.2f" % touch_sensitivity)
+
+func _cycle_camera_mode() -> void:
+	var game := get_tree().current_scene
+	if game == null:
+		return
+	var debugger := game.get_node_or_null("PlayerDebugger")
+	if debugger == null:
+		_log_debug("CAMERA_MODE_FAILED | PlayerDebugger not found")
+		return
+	var mode_count := 4
+	debugger.view_mode = (int(debugger.view_mode) + 1) % mode_count
+	_log_debug("CAMERA_MODE_CHANGED | mode=%d" % int(debugger.view_mode))
+
 func _draw() -> void:
 	var viewport_size := get_viewport_rect().size
 	var base := joystick_origin if joystick_touch_id != -1 else Vector2(viewport_size.x * 0.16, viewport_size.y * 0.78)
@@ -236,6 +263,7 @@ func _draw() -> void:
 	_draw_button(_point(Vector2(0.88, 0.73), viewport_size), "JUMP", "jump")
 	_draw_button(_point(Vector2(0.76, 0.88), viewport_size), "CROUCH", "crouch")
 	_draw_button(_point(Vector2(0.88, 0.49), viewport_size), "FIRE", "fire")
+	_draw_button(_point(CAM_BUTTON, viewport_size), "CAM", "cam")
 	_draw_button(_point(NOCLIP_BUTTON, viewport_size), "N", "noclip")
 	_draw_button(_point(BOT_BUTTON, viewport_size), "BOT", "bot")
 	for slot in range(4):
@@ -249,7 +277,7 @@ func _draw_button(center: Vector2, label: String, key: String) -> void:
 	if key == "noclip":
 		var player := Player.local
 		active = player != null and player.noclip_enabled
-	var radius := WEAPON_RADIUS if key.begins_with("weapon") else (34.0 if key in ["noclip", "bot"] else (44.0 if key == "crouch" else BUTTON_RADIUS))
+	var radius := WEAPON_RADIUS if key.begins_with("weapon") else (34.0 if key in ["noclip", "bot", "cam"] else (44.0 if key == "crouch" else BUTTON_RADIUS))
 	if key == "menu":
 		radius = 40.0
 	var fill := Color(0.18, 0.48, 0.72, 0.82) if active else Color(0.08, 0.10, 0.13, 0.55)
