@@ -72,11 +72,12 @@ func _input(event: InputEvent) -> void:
 			var player := Player.local
 			if player != null:
 				player.view_pivot.rotate_from_touch(event.relative * touch_sensitivity)
-		elif event.index == settings_touch_id:
-			_update_sensitivity(event.position)
 			if not _logged_first_look:
 				_log_debug("FIRST_LOOK_DRAG | relative=%s | player_ready=%s" % [event.relative, player != null])
 				_logged_first_look = true
+			get_viewport().set_input_as_handled()
+		elif event.index == settings_touch_id:
+			_update_sensitivity(event.position)
 			get_viewport().set_input_as_handled()
 
 func _begin_touch(index: int, pos: Vector2) -> void:
