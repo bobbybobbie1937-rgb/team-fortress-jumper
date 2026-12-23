@@ -43,10 +43,7 @@ size_flags_vertical = 0
 texture = SubResource("GradientTexture2D_b4g3n")
 stretch_mode = 3
 
-[node name="MobileControlsLayer" type="CanvasLayer" parent="."]
-layer = 100
-
-[node name="MobileControls" type="Control" parent="MobileControlsLayer"]
+[node name="MobileControls" type="Control" parent="."]
 script = ExtResource("5_mobile")
 
 [node name="Chat" parent="." instance=ExtResource("4_0p1jr")]
