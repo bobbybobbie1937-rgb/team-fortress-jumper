@@ -1,9 +1,16 @@
 extends Control
 
 const JOYSTICK_RADIUS := 76.0
-const LOOK_SENSITIVITY := 1.0
-const WEAPON_BUTTON_RADIUS := 27.0
+const WEAPON_BUTTON_RADIUS := 23.0
+const WEAPON_START_X := 0.43
+const WEAPON_GAP := 0.075
+const WEAPON_Y := 0.91
+const SETTINGS_BUTTON := Vector2(0.88, 0.13)
+const SETTINGS_SLIDER_Y := 0.55
 
+var touch_sensitivity := 2.5
+var settings_open := false
+var settings_finger := -1
 var joystick_finger := -1
 var look_finger := -1
 var joystick_origin := Vector2.ZERO
@@ -33,17 +40,34 @@ func _input(event: InputEvent) -> void:
 		else:
 			_end_touch(event.index)
 	elif event is InputEventScreenDrag:
-		if event.index == joystick_finger:
+		if event.index == settings_finger and settings_open:
+			_update_sensitivity(event.position)
+			get_viewport().set_input_as_handled()
+		elif event.index == joystick_finger:
 			_update_joystick(event.position)
 			get_viewport().set_input_as_handled()
 		elif event.index == look_finger:
 			var player := Player.local
 			if player:
-				player.view_pivot.rotate_from_touch(event.relative * LOOK_SENSITIVITY)
+				player.view_pivot.rotate_from_touch(event.relative * touch_sensitivity)
 			get_viewport().set_input_as_handled()
 
 func _begin_touch(index: int, pos: Vector2) -> void:
 	var size := get_viewport_rect().size
+	if settings_open:
+		if _settings_close_hit(pos, size):
+			settings_open = false
+		elif _settings_slider_hit(pos, size):
+			settings_finger = index
+			_update_sensitivity(pos)
+		get_viewport().set_input_as_handled()
+		return
+
+	if pos.distance_to(_point(SETTINGS_BUTTON, size)) < 43.0:
+		settings_open = true
+		get_viewport().set_input_as_handled()
+		return
+
 	if pos.x < size.x * 0.43 and joystick_finger == -1:
 		joystick_finger = index
 		joystick_origin = pos
@@ -89,6 +113,8 @@ func _end_touch(index: int) -> void:
 		joystick_vector = Vector2.ZERO
 	if index == look_finger:
 		look_finger = -1
+	if index == settings_finger:
+		settings_finger = -1
 	for button in held_buttons.keys():
 		if held_buttons[button] == index:
 			held_buttons.erase(button)
@@ -100,17 +126,30 @@ func _update_joystick(pos: Vector2) -> void:
 	if joystick_vector.length() < 0.12:
 		joystick_vector = Vector2.ZERO
 
+func _point(normalized: Vector2, size: Vector2) -> Vector2:
+	return Vector2(size.x * normalized.x, size.y * normalized.y)
+
+func _settings_close_hit(pos: Vector2, size: Vector2) -> bool:
+	return pos.distance_to(Vector2(size.x * 0.68, size.y * 0.39)) < 30.0
+
+func _settings_slider_hit(pos: Vector2, size: Vector2) -> bool:
+	return absf(pos.y - size.y * SETTINGS_SLIDER_Y) < 65.0 and pos.x > size.x * 0.28 and pos.x < size.x * 0.72
+
+func _update_sensitivity(pos: Vector2) -> void:
+	var size := get_viewport_rect().size
+	var amount := clampf((pos.x / size.x - 0.30) / 0.40, 0.0, 1.0)
+	touch_sensitivity = lerpf(0.5, 5.0, amount)
+
 func _button_at(pos: Vector2, size: Vector2) -> String:
-	if pos.distance_to(Vector2(size.x * 0.88, size.y * 0.73)) < 48.0:
+	if pos.distance_to(_point(Vector2(0.88, 0.73), size)) < 48.0:
 		return "jump"
-	if pos.distance_to(Vector2(size.x * 0.76, size.y * 0.88)) < 43.0:
+	if pos.distance_to(_point(Vector2(0.76, 0.88), size)) < 43.0:
 		return "crouch"
-	if pos.distance_to(Vector2(size.x * 0.88, size.y * 0.49)) < 48.0:
+	if pos.distance_to(_point(Vector2(0.88, 0.49), size)) < 48.0:
 		return "fire"
-	var weapon_y := size.y * 0.91
 	for slot in range(4):
-		var weapon_center := Vector2(size.x * (0.59 + slot * 0.095), weapon_y)
-		if pos.distance_to(weapon_center) < WEAPON_BUTTON_RADIUS + 8.0:
+		var weapon_center := _point(Vector2(WEAPON_START_X + slot * WEAPON_GAP, WEAPON_Y), size)
+		if pos.distance_to(weapon_center) < WEAPON_BUTTON_RADIUS + 9.0:
 			return "weapon%d" % (slot + 1)
 	return ""
 
@@ -120,21 +159,42 @@ func _draw() -> void:
 	draw_circle(center, JOYSTICK_RADIUS, Color(0.08, 0.10, 0.13, 0.28))
 	draw_arc(center, JOYSTICK_RADIUS, 0.0, TAU, 48, Color(1, 1, 1, 0.55), 2.0)
 	draw_circle(center + joystick_vector * JOYSTICK_RADIUS, 29.0, Color(0.85, 0.9, 1, 0.48))
-	_draw_button(Vector2(size.x * 0.88, size.y * 0.73), "JUMP", "jump")
-	_draw_button(Vector2(size.x * 0.76, size.y * 0.88), "CROUCH", "crouch")
-	_draw_button(Vector2(size.x * 0.88, size.y * 0.49), "FIRE", "fire")
+	_draw_button(_point(Vector2(0.88, 0.73), size), "JUMP", "jump")
+	_draw_button(_point(Vector2(0.76, 0.88), size), "CROUCH", "crouch")
+	_draw_button(_point(Vector2(0.88, 0.49), size), "FIRE", "fire")
 	for slot in range(4):
 		var key := "weapon%d" % (slot + 1)
-		var weapon_center := Vector2(size.x * (0.59 + slot * 0.095), size.y * 0.91)
-		_draw_button(weapon_center, str(slot + 1), key)
+		_draw_button(_point(Vector2(WEAPON_START_X + slot * WEAPON_GAP, WEAPON_Y), size), str(slot + 1), key)
+	_draw_button(_point(SETTINGS_BUTTON, size), "SET", "settings")
+	if settings_open:
+		_draw_settings(size)
+
+func _draw_settings(size: Vector2) -> void:
+	var panel := Rect2(size * Vector2(0.25, 0.34), size * Vector2(0.50, 0.34))
+	draw_rect(panel, Color(0.035, 0.045, 0.065, 0.94), true)
+	draw_rect(panel, Color(0.85, 0.9, 1.0, 0.85), false, 2.0)
+	var font := ThemeDB.fallback_font
+	draw_string(font, Vector2(size.x * 0.32, size.y * 0.44), "TOUCH SETTINGS", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
+	draw_string(font, Vector2(size.x * 0.32, size.y * 0.50), "Camera sensitivity: %.1fx" % touch_sensitivity, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+	var left := size.x * 0.30
+	var right := size.x * 0.70
+	var y := size.y * SETTINGS_SLIDER_Y
+	draw_line(Vector2(left, y), Vector2(right, y), Color(0.7, 0.75, 0.85, 0.9), 7.0)
+	var knob_x := lerpf(left, right, (touch_sensitivity - 0.5) / 4.5)
+	draw_circle(Vector2(knob_x, y), 13.0, Color(0.25, 0.72, 1.0, 1.0))
+	draw_string(font, Vector2(left, y + 34.0), "SLOW", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+	draw_string(font, Vector2(right - 40.0, y + 34.0), "FAST", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+	draw_string(font, Vector2(size.x * 0.65, size.y * 0.40), "X", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
 
 func _draw_button(center: Vector2, label: String, key: String) -> void:
 	var active := held_buttons.has(key)
 	var radius := WEAPON_BUTTON_RADIUS if key.begins_with("weapon") else (48.0 if key != "crouch" else 43.0)
+	if key == "settings":
+		radius = 34.0
 	var fill := Color(0.18, 0.48, 0.72, 0.78) if active else Color(0.08, 0.10, 0.13, 0.48)
 	draw_circle(center, radius, fill)
 	draw_arc(center, radius, 0.0, TAU, 32, Color(1, 1, 1, 0.72), 2.0)
 	var font := ThemeDB.fallback_font
-	var font_size := 14 if not key.begins_with("weapon") else 18
+	var font_size := 14 if not key.begins_with("weapon") else 17
 	var text_width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	draw_string(font, center + Vector2(-text_width * 0.5, font_size * 0.35), label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
