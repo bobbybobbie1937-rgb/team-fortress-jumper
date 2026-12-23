@@ -26,8 +26,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	
 
 func _handle_camera_rotation(event: InputEventMouseMotion):
-	rotation.y = wrapf(rotation.y - event.relative.x * sensitivity, -PI, PI)
-	rotation.x = clampf(rotation.x - event.relative.y * sensitivity, -YAW_LIMIT, YAW_LIMIT)
+	rotate_from_touch(event.relative)
+
+func rotate_from_touch(relative: Vector2) -> void:
+	rotation.y = wrapf(rotation.y - relative.x * sensitivity, -PI, PI)
+	rotation.x = clampf(rotation.x - relative.y * sensitivity, -YAW_LIMIT, YAW_LIMIT)
 
 func _process(_delta: float) -> void:
 	#global_position = get_parent_node_3d().get_global_transform_interpolated().origin + Vector3(0.0, height_offset, 0.0)
