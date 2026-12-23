@@ -8,9 +8,7 @@ const MAIN_MENU_SCENE := "res://ui/MainMenu.tscn"
 const NOCLIP_BUTTON := Vector2(0.75, 0.50)
 const BOT_BUTTON := Vector2(0.75, 0.65)
 const CAM_BUTTON := Vector2(0.75, 0.35)
-const MAP_F2_BUTTON := Vector2(0.10, 0.16)
-const MAP_CTRL_F2_BUTTON := Vector2(0.10, 0.27)
-const MAP_SHIFT_F2_BUTTON := Vector2(0.10, 0.38)
+const DEBUG_BUTTON := Vector2(0.80, 0.12)
 const SETTINGS_SLIDER_Y := 0.52
 const BUTTON_RADIUS := 43.0
 const WEAPON_RADIUS := 22.0
@@ -20,6 +18,7 @@ const WEAPON_Y := 0.91
 
 var touch_sensitivity := 2.5
 var settings_open := false
+var debug_menu_open := false
 var settings_touch_id := -1
 var held_buttons: Dictionary = {}
 
@@ -98,14 +97,19 @@ func _begin_touch(index: int, pos: Vector2) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
-	var map_button := _map_button_at(pos, viewport_size)
-	if map_button != "":
-		_change_map(map_button)
+	if debug_menu_open:
+		_debug_menu_hit(pos, viewport_size)
+		debug_menu_open = false
 		get_viewport().set_input_as_handled()
 		return
 
 	if pos.distance_to(_point(SETTINGS_BUTTON, viewport_size)) < 46.0:
 		settings_open = true
+		get_viewport().set_input_as_handled()
+		return
+
+	if pos.distance_to(_point(DEBUG_BUTTON, viewport_size)) < 42.0:
+		debug_menu_open = true
 		get_viewport().set_input_as_handled()
 		return
 
@@ -195,32 +199,61 @@ func _button_at(pos: Vector2, viewport_size: Vector2) -> String:
 			return "weapon%d" % (slot + 1)
 	return ""
 
-func _map_button_at(pos: Vector2, viewport_size: Vector2) -> String:
-	if pos.distance_to(_point(MAP_F2_BUTTON, viewport_size)) < 37.0:
-		return "f2"
-	if pos.distance_to(_point(MAP_CTRL_F2_BUTTON, viewport_size)) < 37.0:
-		return "ctrl_f2"
-	if pos.distance_to(_point(MAP_SHIFT_F2_BUTTON, viewport_size)) < 37.0:
-		return "shift_f2"
-	return ""
+func _debug_panel_rect(viewport_size: Vector2) -> Rect2:
+	return Rect2(Vector2(viewport_size.x * 0.04, viewport_size.y * 0.20), Vector2(viewport_size.x * 0.72, viewport_size.y * 0.48))
 
-func _change_map(map_button: String) -> void:
+func _debug_button_rects(viewport_size: Vector2) -> Dictionary:
+	var x := viewport_size.x * 0.06
+	var y := viewport_size.y * 0.33
+	var w := viewport_size.x * 0.21
+	var h := viewport_size.y * 0.10
+	var gap := viewport_size.x * 0.012
+	return {
+		"map1": Rect2(Vector2(x, y), Vector2(w, h)),
+		"map2": Rect2(Vector2(x + w + gap, y), Vector2(w, h)),
+		"map3": Rect2(Vector2(x + (w + gap) * 2.0, y), Vector2(w, h)),
+		"camera": Rect2(Vector2(x + (w + gap) * 3.0, y), Vector2(w * 1.65, h)),
+		"noclip": Rect2(Vector2(x + (w + gap) * 3.0 + w * 1.65 + gap, y), Vector2(w, h)),
+		"bot": Rect2(Vector2(x, y + h + gap), Vector2(w * 1.9, h)),
+		"bunny": Rect2(Vector2(x + w * 1.95, y + h + gap), Vector2(w * 2.5, h)),
+		"restart": Rect2(Vector2(x + w * 4.5, y + h + gap), Vector2(w, h))
+	}
+
+func _debug_menu_hit(pos: Vector2, viewport_size: Vector2) -> void:
+	var buttons := _debug_button_rects(viewport_size)
+	for key in buttons:
+		if buttons[key].has_point(pos):
+			_debug_menu_action(key)
+			return
+
+func _debug_menu_action(action: String) -> void:
 	var game := get_tree().current_scene
-	if game == null or not game.has_method("set"):
-		_log_debug("MAP_CHANGE_FAILED | game scene unavailable")
-		return
-	var map_path := "res://maps/ItemTest.tscn"
-	match map_button:
-		"ctrl_f2":
-			map_path = "res://maps/KOTHHarvestFinal.tscn"
-		"shift_f2":
-			map_path = "res://maps/PLMinepit.tscn"
-	if not ResourceLoader.exists(map_path):
-		_log_debug("MAP_CHANGE_FAILED | missing map=%s" % map_path)
-		return
-	var map_resource := load(map_path)
-	game.set("map_scene", map_resource)
-	_log_debug("MAP_CHANGED | shortcut=%s | map=%s" % [map_button, map_path])
+	var player := Player.local
+	match action:
+		"map1", "map2", "map3":
+			if game == null or not multiplayer.is_server():
+				_log_debug("MAP_CHANGE_BLOCKED | not server")
+				return
+			var paths := {"map1": "res://maps/ItemTest.tscn", "map2": "res://maps/KOTHHarvestFinal.tscn", "map3": "res://maps/PLMinepit.tscn"}
+			var map_path: String = paths[action]
+			if ResourceLoader.exists(map_path):
+				game.set("map_scene", load(map_path))
+				_log_debug("MAP_CHANGED | %s" % map_path)
+			else:
+				_log_debug("MAP_CHANGE_FAILED | missing %s" % map_path)
+		"camera":
+			_cycle_camera_mode()
+		"noclip":
+			_toggle_noclip()
+		"bot":
+			_spawn_fake_player()
+		"bunny":
+			if player != null:
+				player.debug_allow_bunny_hopping = not player.debug_allow_bunny_hopping
+				_log_debug("BUNNY_HOPPING | enabled=%s" % player.debug_allow_bunny_hopping)
+		"restart":
+			_log_debug("RESTART_REQUESTED")
+			get_tree().reload_current_scene()
 
 func _toggle_noclip() -> void:
 	var player := Player.local
@@ -300,14 +333,14 @@ func _draw() -> void:
 	_draw_button(_point(Vector2(0.76, 0.88), viewport_size), "CROUCH", "crouch")
 	_draw_button(_point(Vector2(0.88, 0.49), viewport_size), "FIRE", "fire")
 	_draw_button(_point(CAM_BUTTON, viewport_size), "CAM", "cam")
-	_draw_button(_point(MAP_F2_BUTTON, viewport_size), "F2", "map_f2")
-	_draw_button(_point(MAP_CTRL_F2_BUTTON, viewport_size), "CTRL+F2", "map_ctrl_f2")
-	_draw_button(_point(MAP_SHIFT_F2_BUTTON, viewport_size), "SHIFT+F2", "map_shift_f2")
 	_draw_button(_point(NOCLIP_BUTTON, viewport_size), "N", "noclip")
 	_draw_button(_point(BOT_BUTTON, viewport_size), "BOT", "bot")
 	for slot in range(4):
 		_draw_button(_point(Vector2(WEAPON_START_X + slot * WEAPON_GAP, WEAPON_Y), viewport_size), str(slot + 1), "weapon%d" % (slot + 1))
 	_draw_button(_point(SETTINGS_BUTTON, viewport_size), "MENU", "menu")
+	_draw_button(_point(DEBUG_BUTTON, viewport_size), "DEBUG", "debug")
+	if debug_menu_open:
+		_draw_debug_menu(viewport_size)
 	if settings_open:
 		_draw_settings(viewport_size)
 
@@ -316,7 +349,7 @@ func _draw_button(center: Vector2, label: String, key: String) -> void:
 	if key == "noclip":
 		var player := Player.local
 		active = player != null and player.noclip_enabled
-	var radius := WEAPON_RADIUS if key.begins_with("weapon") else (30.0 if key in ["map_f2", "map_ctrl_f2", "map_shift_f2"] else (34.0 if key in ["noclip", "bot", "cam"] else (44.0 if key == "crouch" else BUTTON_RADIUS)))
+	var radius := WEAPON_RADIUS if key.begins_with("weapon") else (34.0 if key in ["noclip", "bot", "cam", "debug"] else (44.0 if key == "crouch" else BUTTON_RADIUS))
 	if key == "menu":
 		radius = 40.0
 	var fill := Color(0.18, 0.48, 0.72, 0.82) if active else Color(0.08, 0.10, 0.13, 0.55)
@@ -326,6 +359,23 @@ func _draw_button(center: Vector2, label: String, key: String) -> void:
 	var font_size := 14 if not key.begins_with("weapon") else 17
 	var text_width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	draw_string(font, center + Vector2(-text_width * 0.5, font_size * 0.35), label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
+
+func _draw_debug_menu(viewport_size: Vector2) -> void:
+	var panel := _debug_panel_rect(viewport_size)
+	draw_rect(panel, Color(0.30, 0.30, 0.30, 0.96), true)
+	draw_rect(panel, Color.BLACK, false, 3.0)
+	var font := ThemeDB.fallback_font
+	draw_string(font, panel.position + Vector2(18.0, 32.0), "DEBUG MENU", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
+	var labels := {"map1":"MAP 1", "map2":"MAP 2", "map3":"MAP 3", "camera":"CHANGE CAMERA MODE", "noclip":"NOCLIP", "bot":"SPAWN DUMMY", "bunny":"TOGGLE BUNNY HOPPING", "restart":"RESTART"}
+	var buttons := _debug_button_rects(viewport_size)
+	for key in buttons:
+		var rect: Rect2 = buttons[key]
+		draw_rect(rect, Color(0.12, 0.12, 0.12, 1.0), true)
+		draw_rect(rect, Color.BLACK, false, 2.0)
+		var label: String = labels[key]
+		var font_size := 13
+		var text_width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		draw_string(font, rect.position + Vector2(maxf(5.0, (rect.size.x - text_width) * 0.5), rect.size.y * 0.62), label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
 
 func _draw_settings(viewport_size: Vector2) -> void:
 	var panel := Rect2(viewport_size * Vector2(0.12, 0.28), viewport_size * Vector2(0.76, 0.44))
