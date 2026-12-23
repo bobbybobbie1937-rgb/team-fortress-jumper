@@ -35,7 +35,7 @@ func _ready() -> void:
 	var head_image := Image.new()
 	var image_error := head_image.load(\"res://player/soldier/mat/soldier_head.png\")
 	if image_error != OK:
-		push_error(\"Soldier head PNG failed to load: %s\" % error_string(image_error))
+		var failure_message := \"ANDROID_HEAD_TEXTURE | PNG_LOAD_FAILED | error=%s\" % error_string(image_error)\n\t\tpush_error(failure_message)\n\t\t_write_head_diagnostic(failure_message)
 		return
 	var head_texture := ImageTexture.create_from_image(head_image)
 	var head_material := StandardMaterial3D.new()
@@ -43,7 +43,7 @@ func _ready() -> void:
 	head_material.albedo_texture = head_texture
 	head_material.roughness = 0.95
 	soldier_mesh.set_surface_override_material(2, head_material)
-	print(\"ANDROID_HEAD_TEXTURE | loaded raw PNG | surface=2\")
+	var success_message := \"ANDROID_HEAD_TEXTURE | RAW_PNG_LOADED | size=%s | surface=2\" % str(head_image.get_size())\n\tprint(success_message)\n\t_write_head_diagnostic(success_message)\n\nfunc _write_head_diagnostic(message: String) -> void:\n\tvar file := FileAccess.open(\"user://mobile_debug.log\", FileAccess.READ_WRITE)\n\tif file == null:\n\t\tfile = FileAccess.open(\"user://mobile_debug.log\", FileAccess.WRITE)\n\tif file == null:\n\t\tpush_error(\"Could not write Android head diagnostic log: %s\" % error_string(FileAccess.get_open_error()))\n\t\treturn\n\tfile.seek_end()\n\tfile.store_line(\"[%d] %s\" % [Time.get_ticks_msec(), message])\n\tfile.close()
 "
 
 [sub_resource type="Skin" id="Skin_fkeuq"]
