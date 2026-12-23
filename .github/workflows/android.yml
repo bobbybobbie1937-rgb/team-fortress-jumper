@@ -46,8 +46,14 @@ jobs:
         run: |
           keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 
-      - name: Import project
-        run: godot --headless --editor --path . --quit
+      - name: Import project and validate scripts
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee godot-import.log
+          if grep -E "SCRIPT ERROR:|Parse Error:" godot-import.log; then
+            echo "Godot script errors detected; stopping before APK export."
+            exit 1
+          fi
 
       - name: Export Android APK
         run: |
