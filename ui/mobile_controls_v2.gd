@@ -200,20 +200,20 @@ func _button_at(pos: Vector2, viewport_size: Vector2) -> String:
 	return ""
 
 func _debug_panel_rect(viewport_size: Vector2) -> Rect2:
-	return Rect2(Vector2(viewport_size.x * 0.04, viewport_size.y * 0.20), Vector2(viewport_size.x * 0.72, viewport_size.y * 0.48))
+	return Rect2(Vector2(viewport_size.x * 0.17, viewport_size.y * 0.25), Vector2(viewport_size.x * 0.66, viewport_size.y * 0.50))
 
 func _debug_button_rects(viewport_size: Vector2) -> Dictionary:
-	var x := viewport_size.x * 0.06
-	var y := viewport_size.y * 0.33
-	var w := viewport_size.x * 0.12
+	var x := viewport_size.x * 0.19
+	var y := viewport_size.y * 0.38
+	var w := viewport_size.x * 0.095
 	var h := viewport_size.y * 0.10
-	var gap := viewport_size.x * 0.008
+	var gap := viewport_size.x * 0.012
 	return {
 		"map1": Rect2(Vector2(x, y), Vector2(w, h)),
 		"map2": Rect2(Vector2(x + w + gap, y), Vector2(w, h)),
 		"map3": Rect2(Vector2(x + (w + gap) * 2.0, y), Vector2(w, h)),
-		"camera": Rect2(Vector2(x + (w + gap) * 3.0, y), Vector2(w * 1.9, h)),
-		"noclip": Rect2(Vector2(x + (w + gap) * 3.0 + w * 1.9 + gap, y), Vector2(w, h)),
+		"camera": Rect2(Vector2(x + (w + gap) * 3.0, y), Vector2(w * 1.8, h)),
+		"noclip": Rect2(Vector2(x + (w + gap) * 3.0 + w * 1.8 + gap, y), Vector2(w * 0.85, h)),
 		"bot": Rect2(Vector2(x, y + h + gap), Vector2(w * 1.7, h)),
 		"bunny": Rect2(Vector2(x + w * 1.8, y + h + gap), Vector2(w * 2.2, h)),
 		"restart": Rect2(Vector2(x + w * 4.1, y + h + gap), Vector2(w, h))
@@ -362,7 +362,7 @@ func _draw_button(center: Vector2, label: String, key: String) -> void:
 
 func _draw_debug_menu(viewport_size: Vector2) -> void:
 	var panel := _debug_panel_rect(viewport_size)
-	draw_rect(panel, Color(0.30, 0.30, 0.30, 0.96), true)
+	draw_rect(panel, Color(0.30, 0.30, 0.30, 1.0), true)
 	draw_rect(panel, Color.BLACK, false, 3.0)
 	var font := ThemeDB.fallback_font
 	draw_string(font, panel.position + Vector2(18.0, 32.0), "DEBUG MENU", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
