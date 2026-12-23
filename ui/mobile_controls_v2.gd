@@ -4,6 +4,8 @@ extends Control
 const JOYSTICK_RADIUS := 78.0
 const DEAD_ZONE := 0.12
 const SETTINGS_BUTTON := Vector2(0.90, 0.12)
+const NOCLIP_BUTTON := Vector2(0.75, 0.50)
+const BOT_BUTTON := Vector2(0.75, 0.65)
 const SETTINGS_SLIDER_Y := 0.52
 const BUTTON_RADIUS := 43.0
 const WEAPON_RADIUS := 22.0
@@ -97,9 +99,14 @@ func _begin_touch(index: int, pos: Vector2) -> void:
 
 	var button := _button_at(pos, viewport_size)
 	if button != "":
-		held_buttons[button] = index
-		if button.begins_with("weapon"):
-			_select_weapon(button)
+		if button == "noclip":
+			_toggle_noclip()
+		elif button == "bot":
+			_spawn_fake_player()
+		else:
+			held_buttons[button] = index
+			if button.begins_with("weapon"):
+				_select_weapon(button)
 		get_viewport().set_input_as_handled()
 		return
 
@@ -153,11 +160,33 @@ func _button_at(pos: Vector2, viewport_size: Vector2) -> String:
 		return "crouch"
 	if pos.distance_to(_point(Vector2(0.88, 0.49), viewport_size)) < 48.0:
 		return "fire"
+	if pos.distance_to(_point(NOCLIP_BUTTON, viewport_size)) < 38.0:
+		return "noclip"
+	if pos.distance_to(_point(BOT_BUTTON, viewport_size)) < 38.0:
+		return "bot"
 	for slot in range(4):
 		var center := _point(Vector2(WEAPON_START_X + slot * WEAPON_GAP, WEAPON_Y), viewport_size)
 		if pos.distance_to(center) < WEAPON_RADIUS + 10.0:
 			return "weapon%d" % (slot + 1)
 	return ""
+
+func _toggle_noclip() -> void:
+	var player := Player.local
+	if player == null:
+		return
+	player.noclip_enabled = not player.noclip_enabled
+	_log_debug("NOCLIP_TOGGLE | enabled=%s" % player.noclip_enabled)
+
+func _spawn_fake_player() -> void:
+	var game := get_tree().current_scene
+	if game == null or not multiplayer.is_server():
+		_log_debug("BOT_SPAWN_BLOCKED | current scene is not server")
+		return
+	if not game.has_method("spawn_player"):
+		_log_debug("BOT_SPAWN_FAILED | spawn_player method not found")
+		return
+	game.spawn_player.rpc(0)
+	_log_debug("BOT_SPAWN_REQUESTED")
 
 func _select_weapon(button: String) -> void:
 	var player := Player.local
@@ -197,6 +226,8 @@ func _draw() -> void:
 	_draw_button(_point(Vector2(0.88, 0.73), viewport_size), "JUMP", "jump")
 	_draw_button(_point(Vector2(0.76, 0.88), viewport_size), "CROUCH", "crouch")
 	_draw_button(_point(Vector2(0.88, 0.49), viewport_size), "FIRE", "fire")
+	_draw_button(_point(NOCLIP_BUTTON, viewport_size), "N", "noclip")
+	_draw_button(_point(BOT_BUTTON, viewport_size), "BOT", "bot")
 	for slot in range(4):
 		_draw_button(_point(Vector2(WEAPON_START_X + slot * WEAPON_GAP, WEAPON_Y), viewport_size), str(slot + 1), "weapon%d" % (slot + 1))
 	_draw_button(_point(SETTINGS_BUTTON, viewport_size), "MENU", "menu")
@@ -205,7 +236,10 @@ func _draw() -> void:
 
 func _draw_button(center: Vector2, label: String, key: String) -> void:
 	var active := held_buttons.has(key)
-	var radius := WEAPON_RADIUS if key.begins_with("weapon") else (44.0 if key == "crouch" else BUTTON_RADIUS)
+	if key == "noclip":
+		var player := Player.local
+		active = player != null and player.noclip_enabled
+	var radius := WEAPON_RADIUS if key.begins_with("weapon") else (34.0 if key in ["noclip", "bot"] else (44.0 if key == "crouch" else BUTTON_RADIUS))
 	if key == "menu":
 		radius = 40.0
 	var fill := Color(0.18, 0.48, 0.72, 0.82) if active else Color(0.08, 0.10, 0.13, 0.55)
