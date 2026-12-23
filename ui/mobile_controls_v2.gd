@@ -406,22 +406,26 @@ func _draw_debug_menu(viewport_size: Vector2) -> void:
 		draw_string(font, rect.position + Vector2(maxf(5.0, (rect.size.x - text_width) * 0.5), rect.size.y * 0.62), label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
 
 func _draw_diagnostics(viewport_size: Vector2) -> void:
-	var panel := Rect2(viewport_size * Vector2(0.08, 0.12), viewport_size * Vector2(0.84, 0.76))
-	draw_rect(panel, Color(0.025, 0.035, 0.05, 0.97), true)
+	var panel := Rect2(viewport_size * Vector2(0.05, 0.08), viewport_size * Vector2(0.90, 0.84))
+	draw_rect(panel, Color(0.025, 0.035, 0.05, 0.98), true)
 	draw_rect(panel, Color(0.75, 0.85, 0.95, 0.95), false, 2.0)
 	var font := ThemeDB.fallback_font
-	draw_string(font, panel.position + Vector2(16.0, 30.0), "ANDROID DIAGNOSTICS - TAP TO CLOSE", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
+	draw_string(font, panel.position + Vector2(18.0, 34.0), "ANDROID DIAGNOSTICS - TAP TO CLOSE", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
 	var log_text := "No diagnostic log found yet."
 	var file := FileAccess.open("user://mobile_debug.log", FileAccess.READ)
 	if file != null:
-		var lines := file.get_as_text().split("\\n", false)
-		var start := maxi(0, lines.size() - 12)
-		log_text = "\\n".join(lines.slice(start))
+		var full_log := file.get_as_text()
 		file.close()
-	var y := panel.position.y + 62.0
-	for line in log_text.split("\\n", false):
-		draw_string(font, Vector2(panel.position.x + 16.0, y), line, HORIZONTAL_ALIGNMENT_LEFT, panel.size.x - 32.0, 12, Color(0.75, 0.92, 0.78, 1.0))
-		y += 23.0
+		var marker := full_log.rfind("ANDROID_HEAD_TEXTURE")
+		if marker >= 0:
+			var message_end := full_log.find("[", marker)
+			if message_end < 0:
+				message_end = full_log.length()
+			log_text = "SOLDIER HEAD RESULT:\n" + full_log.substr(marker, message_end - marker).strip_edges()
+		else:
+			log_text = "No ANDROID_HEAD_TEXTURE result found.\n\nLATEST LOG:\n" + full_log.right(700)
+	var text_rect := Rect2(panel.position + Vector2(18.0, 58.0), Vector2(panel.size.x - 36.0, panel.size.y - 78.0))
+	draw_multiline_string(font, text_rect.position, log_text, HORIZONTAL_ALIGNMENT_LEFT, text_rect.size.x, 18, 4, Color(0.78, 0.96, 0.82, 1.0))
 
 func _draw_settings(viewport_size: Vector2) -> void:
 	var panel := Rect2(viewport_size * Vector2(0.12, 0.28), viewport_size * Vector2(0.76, 0.44))
