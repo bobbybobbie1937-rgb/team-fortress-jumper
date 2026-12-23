@@ -170,6 +170,7 @@ func _set_quality(level: String) -> void:
 
 func _apply_quality() -> void:
 	var viewport := get_viewport()
+	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	match quality_level:
 		"very_low":
 			viewport.scaling_3d_scale = 0.55
