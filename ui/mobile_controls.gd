@@ -22,6 +22,11 @@ var joystick_vector := Vector2.ZERO
 var held_buttons: Dictionary = {}
 
 func _ready() -> void:
+	# MPGame is a Node, not a Control. Set an explicit viewport-sized
+	# rectangle so the custom-drawn touch overlay never depends on parent
+	# Control anchor layout being available on Android.
+	position = Vector2.ZERO
+	size = get_viewport_rect().size
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 100
@@ -51,6 +56,8 @@ func _process(_delta: float) -> void:
 	player.input.firing_primary = held_buttons.has("fire")
 
 func _on_viewport_size_changed() -> void:
+	position = Vector2.ZERO
+	size = get_viewport_rect().size
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	queue_redraw()
 
