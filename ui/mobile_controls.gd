@@ -55,7 +55,7 @@ func _input(event: InputEvent) -> void:
 func _begin_touch(index: int, pos: Vector2) -> void:
 	var size := get_viewport_rect().size
 	if settings_open:
-		if _settings_close_hit(pos, size):
+		if pos.distance_to(_point(SETTINGS_BUTTON, size)) < 48.0:
 			settings_open = false
 		elif _settings_slider_hit(pos, size):
 			settings_finger = index
@@ -129,9 +129,6 @@ func _update_joystick(pos: Vector2) -> void:
 func _point(normalized: Vector2, size: Vector2) -> Vector2:
 	return Vector2(size.x * normalized.x, size.y * normalized.y)
 
-func _settings_close_hit(pos: Vector2, size: Vector2) -> bool:
-	return pos.distance_to(Vector2(size.x * 0.68, size.y * 0.39)) < 30.0
-
 func _settings_slider_hit(pos: Vector2, size: Vector2) -> bool:
 	return absf(pos.y - size.y * SETTINGS_SLIDER_Y) < 65.0 and pos.x > size.x * 0.28 and pos.x < size.x * 0.72
 
@@ -165,7 +162,7 @@ func _draw() -> void:
 	for slot in range(4):
 		var key := "weapon%d" % (slot + 1)
 		_draw_button(_point(Vector2(WEAPON_START_X + slot * WEAPON_GAP, WEAPON_Y), size), str(slot + 1), key)
-	_draw_button(_point(SETTINGS_BUTTON, size), "SET", "settings")
+	_draw_button(_point(SETTINGS_BUTTON, size), "MENU", "settings")
 	if settings_open:
 		_draw_settings(size)
 
@@ -184,13 +181,12 @@ func _draw_settings(size: Vector2) -> void:
 	draw_circle(Vector2(knob_x, y), 13.0, Color(0.25, 0.72, 1.0, 1.0))
 	draw_string(font, Vector2(left, y + 34.0), "SLOW", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
 	draw_string(font, Vector2(right - 40.0, y + 34.0), "FAST", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
-	draw_string(font, Vector2(size.x * 0.65, size.y * 0.40), "X", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
 
 func _draw_button(center: Vector2, label: String, key: String) -> void:
 	var active := held_buttons.has(key)
 	var radius := WEAPON_BUTTON_RADIUS if key.begins_with("weapon") else (48.0 if key != "crouch" else 43.0)
 	if key == "settings":
-		radius = 34.0
+		radius = 40.0
 	var fill := Color(0.18, 0.48, 0.72, 0.78) if active else Color(0.08, 0.10, 0.13, 0.48)
 	draw_circle(center, radius, fill)
 	draw_arc(center, radius, 0.0, TAU, 32, Color(1, 1, 1, 0.72), 2.0)
