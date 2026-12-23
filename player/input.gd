@@ -17,16 +17,15 @@ func _ready():
 	
 	set_process(Player.is_offline())
 	NetworkRollback.after_prepare_tick.connect(_predict)
-		
 
 func _unhandled_input(event: InputEvent) -> void:
 	assert(is_multiplayer_authority(),
-			"Trying to fetch input, but the input callback should've been disabled beforehand.\n" 
+			"Trying to fetch input, but the input callback should've been disabled beforehand.\n"
 			+ "multiplayer: %s | multiplayer_id: %s | authority: %s | multiplayer_peer_id: %s" % [
 				multiplayer, multiplayer.get_unique_id(), get_multiplayer_authority(), multiplayer.multiplayer_peer.get_unique_id()
 			]
 	)
-	
+
 	if event.is_action("player_primary"):
 		firing_primary = event.is_pressed()
 		get_viewport().set_input_as_handled()
@@ -39,36 +38,29 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action("debug_network_use"):
 		debug_network_use = event.is_pressed()
 		get_viewport().set_input_as_handled()
-	#if (event.is_action("player_left")
-	#or event.is_action("player_right")
-	#or event.is_action("player_forward")
-	#or event.is_action("player_back")):
-		#movement = (Input.get_vector("player_left", "player_right", "player_forward", "player_back") + mobile_movement).limit_length(1.0)
-		#get_viewport().set_input_as_handled()
 
 func _process(_delta):
 	_gather()
 
 var confidence := 1.0
 func _gather():
-	#assert(is_multiplayer_authority())
-	movement = Input.get_vector("player_left", "player_right", "player_forward", "player_back")
+	# Combine physical keyboard input with the virtual joystick every gather tick.
+	movement = (Input.get_vector("player_left", "player_right", "player_forward", "player_back") + mobile_movement).limit_length(1.0)
 
 func _predict(_tick: int):
 	if not _rollback_synchronizer.is_predicting():
 		confidence = 1.0 # Not predicting, nothing to do.
 		return
-	
+
 	if not _rollback_synchronizer.has_input():
 		confidence = 0.0 # Can't predict without input.
 		return
-	
+
 	# Decay input over a short time.
 	var decay_time := float(NetworkTime.seconds_to_ticks(0.25))
 	var input_age := float(_rollback_synchronizer.get_input_age())
-	
+
 	confidence = input_age / decay_time
 	confidence = clampf(1.0 - confidence, 0.0, 1.0)
-	
-	movement *= confidence
 
+	movement *= confidence
