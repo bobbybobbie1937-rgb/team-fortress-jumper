@@ -22,11 +22,25 @@ var joystick_vector := Vector2.ZERO
 var held_buttons: Dictionary = {}
 
 func _ready() -> void:
-	# Restore the exact Build 20 scene-based overlay setup.
-	# MPGame.tscn already places this Control directly under the game root.
+	# Keep the Build 20 scene hierarchy: MobileControls stays directly under MPGame.
+	# Do not create or reparent to a separate CanvasLayer here.
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	position = Vector2.ZERO
+	size = get_viewport_rect().size
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 100
+	visible = true
+	show()
+	get_viewport().size_changed.connect(_on_viewport_size_changed)
+	queue_redraw()
+
+	# Restore the saved graphics preset without changing the touch overlay setup.
+	var config := ConfigFile.new()
+	if config.load("user://mobile_settings.cfg") == OK:
+		quality_level = str(config.get_value("graphics", "quality", "medium"))
+	if not QUALITY_LEVELS.has(quality_level):
+		quality_level = "medium"
+	_apply_quality()
 	queue_redraw()
 
 func _process(_delta: float) -> void:
