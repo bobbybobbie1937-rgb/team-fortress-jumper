@@ -1,6 +1,7 @@
 extends Node
 
 var movement := Vector2.ZERO
+var mobile_movement := Vector2.ZERO
 var jumped := false
 var crouched := false
 var debug_network_use := false
@@ -42,7 +43,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	#or event.is_action("player_right")
 	#or event.is_action("player_forward")
 	#or event.is_action("player_back")):
-		#movement = Input.get_vector("player_left", "player_right", "player_forward", "player_back")
+		#movement = (Input.get_vector("player_left", "player_right", "player_forward", "player_back") + mobile_movement).limit_length(1.0)
 		#get_viewport().set_input_as_handled()
 
 func _process(_delta):
