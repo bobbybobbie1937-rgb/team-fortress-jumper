@@ -22,11 +22,28 @@ extends Node3D
 
 
 @onready var animation_tree: AnimationTree = $AnimationTree
+@onready var soldier_mesh: MeshInstance3D = $TPSkeleton/mesh
 @export var player: Player:
 	set(new):
 		player = new
 		if not is_node_ready(): await ready
 		animation_tree.player = player
+
+func _ready() -> void:
+	# Android fallback: load the original PNG directly instead of relying on
+	# platform-compressed texture import variants for the soldier head.
+	var head_image := Image.new()
+	var image_error := head_image.load(\"res://player/soldier/mat/soldier_head.png\")
+	if image_error != OK:
+		push_error(\"Soldier head PNG failed to load: %s\" % error_string(image_error))
+		return
+	var head_texture := ImageTexture.create_from_image(head_image)
+	var head_material := StandardMaterial3D.new()
+	head_material.resource_name = \"Soldier Head Runtime PNG\"
+	head_material.albedo_texture = head_texture
+	head_material.roughness = 0.95
+	soldier_mesh.set_surface_override_material(2, head_material)
+	print(\"ANDROID_HEAD_TEXTURE | loaded raw PNG | surface=2\")
 "
 
 [sub_resource type="Skin" id="Skin_fkeuq"]
