@@ -1,12 +1,10 @@
 extends Control
 
+# Keep the proven Build #30 touch foundation intact.
 const JOYSTICK_RADIUS := 78.0
 const DEAD_ZONE := 0.12
 const SETTINGS_BUTTON := Vector2(0.90, 0.12)
-const SETTINGS_SLIDER_Y := 0.46
-const QUALITY_ROW_Y := 0.68
-const QUALITY_LEVELS := ["very_low", "low", "medium", "high"]
-const QUALITY_LABELS := ["VERY LOW", "LOW", "MEDIUM", "HIGH"]
+const SETTINGS_SLIDER_Y := 0.52
 const BUTTON_RADIUS := 43.0
 const WEAPON_RADIUS := 22.0
 const WEAPON_START_X := 0.47
@@ -15,7 +13,6 @@ const WEAPON_Y := 0.91
 
 var touch_sensitivity := 2.5
 var settings_open := false
-var quality_level := "medium"
 var settings_touch_id := -1
 var held_buttons: Dictionary = {}
 
@@ -34,12 +31,6 @@ func _ready() -> void:
 	visible = true
 	get_viewport().size_changed.connect(_sync_viewport_size)
 	_log_debug("READY | viewport=%s | control_size=%s" % [get_viewport_rect().size, size])
-	var config := ConfigFile.new()
-	if config.load("user://mobile_settings.cfg") == OK:
-		quality_level = str(config.get_value("graphics", "quality", "medium"))
-	if not QUALITY_LEVELS.has(quality_level):
-		quality_level = "medium"
-	_apply_quality()
 	queue_redraw()
 
 func _sync_viewport_size() -> void:
@@ -88,10 +79,6 @@ func _begin_touch(index: int, pos: Vector2) -> void:
 		elif _settings_slider_hit(pos, viewport_size):
 			settings_touch_id = index
 			_update_sensitivity(pos)
-		else:
-			var selected_quality := _quality_at(pos, viewport_size)
-			if selected_quality != "":
-				_set_quality(selected_quality)
 		get_viewport().set_input_as_handled()
 		return
 
@@ -162,7 +149,7 @@ func _point(normalized: Vector2, viewport_size: Vector2) -> Vector2:
 func _button_at(pos: Vector2, viewport_size: Vector2) -> String:
 	if pos.distance_to(_point(Vector2(0.88, 0.73), viewport_size)) < 48.0:
 		return "jump"
-	if pos.distance_to(_point(Vector2(0.76, 0.88), viewport_size)) < 44.0:
+	if pos.distance_to(_point(Vector2(0.76, 0.88), viewport_size)) < 48.0:
 		return "crouch"
 	if pos.distance_to(_point(Vector2(0.88, 0.49), viewport_size)) < 48.0:
 		return "fire"
@@ -200,49 +187,6 @@ func _update_sensitivity(pos: Vector2) -> void:
 	var amount := clampf((pos.x / viewport_size.x - 0.30) / 0.40, 0.0, 1.0)
 	touch_sensitivity = lerpf(0.5, 5.0, amount)
 
-func _quality_rect(index: int, viewport_size: Vector2) -> Rect2:
-	var button_width := viewport_size.x * 0.17
-	var gap := viewport_size.x * 0.015
-	var total_width := button_width * 4.0 + gap * 3.0
-	var start_x := (viewport_size.x - total_width) * 0.5
-	return Rect2(Vector2(start_x + index * (button_width + gap), viewport_size.y * (QUALITY_ROW_Y - 0.045)), Vector2(button_width, viewport_size.y * 0.09))
-
-func _quality_at(pos: Vector2, viewport_size: Vector2) -> String:
-	for i in range(QUALITY_LEVELS.size()):
-		if _quality_rect(i, viewport_size).has_point(pos):
-			return QUALITY_LEVELS[i]
-	return ""
-
-func _set_quality(level: String) -> void:
-	if not QUALITY_LEVELS.has(level):
-		return
-	quality_level = level
-	_apply_quality()
-	var config := ConfigFile.new()
-	config.set_value("graphics", "quality", quality_level)
-	config.save("user://mobile_settings.cfg")
-
-func _apply_quality() -> void:
-	var viewport := get_viewport()
-	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-	match quality_level:
-		"very_low":
-			viewport.scaling_3d_scale = 0.55
-			viewport.msaa_3d = Viewport.MSAA_DISABLED
-			Engine.max_fps = 30
-		"low":
-			viewport.scaling_3d_scale = 0.70
-			viewport.msaa_3d = Viewport.MSAA_DISABLED
-			Engine.max_fps = 45
-		"medium":
-			viewport.scaling_3d_scale = 0.85
-			viewport.msaa_3d = Viewport.MSAA_2X
-			Engine.max_fps = 60
-		"high":
-			viewport.scaling_3d_scale = 1.0
-			viewport.msaa_3d = Viewport.MSAA_4X
-			Engine.max_fps = 60
-
 func _draw() -> void:
 	var viewport_size := get_viewport_rect().size
 	var base := joystick_origin if joystick_touch_id != -1 else Vector2(viewport_size.x * 0.16, viewport_size.y * 0.78)
@@ -273,12 +217,12 @@ func _draw_button(center: Vector2, label: String, key: String) -> void:
 	draw_string(font, center + Vector2(-text_width * 0.5, font_size * 0.35), label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
 
 func _draw_settings(viewport_size: Vector2) -> void:
-	var panel := Rect2(viewport_size * Vector2(0.12, 0.24), viewport_size * Vector2(0.76, 0.52))
+	var panel := Rect2(viewport_size * Vector2(0.12, 0.28), viewport_size * Vector2(0.76, 0.44))
 	draw_rect(panel, Color(0.035, 0.045, 0.065, 0.96), true)
 	draw_rect(panel, Color(0.85, 0.9, 1.0, 0.85), false, 2.0)
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(viewport_size.x * 0.20, viewport_size.y * 0.34), "GAME SETTINGS", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
-	draw_string(font, Vector2(viewport_size.x * 0.20, viewport_size.y * 0.41), "Camera sensitivity: %.1fx" % touch_sensitivity, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+	draw_string(font, Vector2(viewport_size.x * 0.20, viewport_size.y * 0.39), "TOUCH SETTINGS", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
+	draw_string(font, Vector2(viewport_size.x * 0.20, viewport_size.y * 0.47), "Camera sensitivity: %.1fx" % touch_sensitivity, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
 	var left := viewport_size.x * 0.30
 	var right := viewport_size.x * 0.70
 	var y := viewport_size.y * SETTINGS_SLIDER_Y
@@ -287,12 +231,3 @@ func _draw_settings(viewport_size: Vector2) -> void:
 	draw_circle(Vector2(knob_x, y), 13.0, Color(0.25, 0.72, 1.0, 1.0))
 	draw_string(font, Vector2(left, y + 34.0), "SLOW", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
 	draw_string(font, Vector2(right - 40.0, y + 34.0), "FAST", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
-	draw_string(font, Vector2(viewport_size.x * 0.20, viewport_size.y * 0.60), "GAME QUALITY: " + quality_level.to_upper().replace("_", " "), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
-	for i in range(QUALITY_LEVELS.size()):
-		var rect := _quality_rect(i, viewport_size)
-		var selected := quality_level == QUALITY_LEVELS[i]
-		draw_rect(rect, Color(0.16, 0.48, 0.72, 0.95) if selected else Color(0.12, 0.15, 0.20, 0.95), true)
-		draw_rect(rect, Color(0.85, 0.9, 1.0, 0.75), false, 1.5)
-		var label := QUALITY_LABELS[i]
-		var label_size := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-		draw_string(font, Vector2(rect.position.x + (rect.size.x - label_size) * 0.5, rect.position.y + rect.size.y * 0.58), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
