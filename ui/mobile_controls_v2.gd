@@ -26,6 +26,9 @@ var _logged_first_touch := false
 var _logged_first_look := false
 
 func _ready() -> void:
+	var saved_settings := ConfigFile.new()
+	if saved_settings.load("user://mobile_settings.cfg") == OK:
+		touch_sensitivity = clampf(float(saved_settings.get_value("touch", "sensitivity", touch_sensitivity)), 0.5, 5.0)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	position = Vector2.ZERO
 	size = get_viewport_rect().size
