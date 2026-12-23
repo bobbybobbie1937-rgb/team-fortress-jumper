@@ -6,6 +6,8 @@ const SETTINGS_PATH := "user://mobile_settings.cfg"
 var page := "main"
 var touch_sensitivity := 2.5
 var slider_dragging := false
+var last_touch_position := Vector2(-10000, -10000)
+var last_touch_time_msec := -10000
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -27,16 +29,28 @@ func _save_settings() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
+			last_touch_position = event.position
+			last_touch_time_msec = Time.get_ticks_msec()
 			_handle_press(event.position)
 			slider_dragging = page == "settings" and _slider_rect().has_point(event.position)
 		else:
 			slider_dragging = false
+		# Consume touch events so they cannot trigger a second UI action.
+		get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag and slider_dragging:
 		_update_slider(event.position)
+		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		_handle_press(event.position)
+		# Android may synthesize a mouse click for the same touchscreen tap.
+		# Ignore that duplicate, especially after BACK has returned to the main page.
+		var same_touch := event.position.distance_to(last_touch_position) < 32.0
+		var recent_touch := Time.get_ticks_msec() - last_touch_time_msec < 500
+		if not (same_touch and recent_touch):
+			_handle_press(event.position)
+		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and slider_dragging:
 		_update_slider(event.position)
+		get_viewport().set_input_as_handled()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		if page != "main":
 			page = "main"
