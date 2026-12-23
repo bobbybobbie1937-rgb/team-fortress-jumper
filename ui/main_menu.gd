@@ -44,8 +44,10 @@ func _input(event: InputEvent) -> void:
 		# Android may synthesize a mouse click for the same touchscreen tap.
 		# Ignore that duplicate, especially after BACK has returned to the main page.
 		var same_touch: bool = event.position.distance_to(last_touch_position) < 32.0
-		var recent_touch: bool = Time.get_ticks_msec() - last_touch_time_msec < 500
-		if not (same_touch and recent_touch):
+		var recent_touch: bool = Time.get_ticks_msec() - last_touch_time_msec < 1000
+		# On Android, ignore mouse emulation briefly after ANY touchscreen tap.
+		# Screen and mouse coordinates can differ after a page transition.
+		if not recent_touch:
 			_handle_press(event.position)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and slider_dragging:
@@ -96,7 +98,7 @@ func _main_button_rect(index: int) -> Rect2:
 
 func _back_button_rect() -> Rect2:
 	var s := get_viewport_rect().size
-	return Rect2(Vector2(s.x * 0.075, s.y * 0.82), Vector2(s.x * 0.22, maxf(38.0, s.y * 0.09)))
+	return Rect2(Vector2(s.x * 0.075, s.y * 0.88), Vector2(s.x * 0.22, maxf(38.0, s.y * 0.09)))
 
 func _slider_rect() -> Rect2:
 	var s := get_viewport_rect().size
