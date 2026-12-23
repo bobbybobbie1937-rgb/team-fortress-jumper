@@ -22,32 +22,11 @@ var joystick_vector := Vector2.ZERO
 var held_buttons: Dictionary = {}
 
 func _ready() -> void:
-	# Give the touch UI its own CanvasLayer directly under the root Window.
-	# This keeps it above the 3D game and independent of MPGame's Node parent.
-	var overlay_layer := CanvasLayer.new()
-	overlay_layer.name = "MobileControlsLayer"
-	overlay_layer.layer = 128
-	get_tree().root.add_child(overlay_layer)
-	reparent(overlay_layer)
-
-	# Apply anchors first, then force the actual viewport rectangle. The
-	# latter is important because MPGame itself is a Node, not a Control.
+	# Restore the exact Build 20 scene-based overlay setup.
+	# MPGame.tscn already places this Control directly under the game root.
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	position = Vector2.ZERO
-	size = get_viewport_rect().size
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 100
-	visible = true
-	show()
-	get_viewport().size_changed.connect(_on_viewport_size_changed)
-	queue_redraw()
-
-	var config := ConfigFile.new()
-	if config.load("user://mobile_settings.cfg") == OK:
-		quality_level = str(config.get_value("graphics", "quality", "medium"))
-	if not QUALITY_LEVELS.has(quality_level):
-		quality_level = "medium"
-	_apply_quality()
 	queue_redraw()
 
 func _process(_delta: float) -> void:
