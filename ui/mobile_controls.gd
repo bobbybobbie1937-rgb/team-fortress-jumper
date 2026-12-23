@@ -25,6 +25,10 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 100
+	visible = true
+	show()
+	get_viewport().size_changed.connect(_on_viewport_size_changed)
+	queue_redraw()
 	var config := ConfigFile.new()
 	if config.load("user://mobile_settings.cfg") == OK:
 		quality_level = str(config.get_value("graphics", "quality", "medium"))
@@ -34,6 +38,10 @@ func _ready() -> void:
 	queue_redraw()
 
 func _process(_delta: float) -> void:
+	# Keep the overlay drawing even while the local player is still spawning.
+	# The first frame can run before Player.local exists or before the viewport
+	# has completed its initial layout.
+	queue_redraw()
 	var player := Player.local
 	if player == null:
 		return
@@ -41,7 +49,14 @@ func _process(_delta: float) -> void:
 	player.input.jumped = held_buttons.has("jump")
 	player.input.crouched = held_buttons.has("crouch")
 	player.input.firing_primary = held_buttons.has("fire")
+
+func _on_viewport_size_changed() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	queue_redraw()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		queue_redraw()
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
