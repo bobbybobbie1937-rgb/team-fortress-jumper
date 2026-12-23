@@ -30,7 +30,39 @@ extends Node3D
 		animation_tree.player = player
 
 func _ready() -> void:
-	# Load through ResourceLoader so Android uses the imported resource in the PCK.\n	var imported_head := load(\"res://player/soldier/mat/soldier_head.png\") as Texture2D\n	if imported_head == null:\n		var failure_message := \"ANDROID_HEAD_TEXTURE | RESOURCE_LOAD_FAILED\"\n		push_error(failure_message)\n		_write_head_diagnostic(failure_message)\n		return\n	var head_image := imported_head.get_image()\n	if head_image.is_empty():\n		var failure_message := \"ANDROID_HEAD_TEXTURE | IMPORTED_IMAGE_EMPTY\"\n		push_error(failure_message)\n		_write_head_diagnostic(failure_message)\n		return\n	var head_texture := ImageTexture.create_from_image(head_image)\n	var head_material := StandardMaterial3D.new()\n	head_material.resource_name = \"Soldier Head Runtime Image\"\n	head_material.albedo_texture = head_texture\n	head_material.roughness = 0.95\n	soldier_mesh.set_surface_override_material(2, head_material)\n	var success_message := \"ANDROID_HEAD_TEXTURE | RESOURCE_IMAGE_LOADED | size=%s | surface=2\" % str(head_image.get_size())\n	print(success_message)\n	_write_head_diagnostic(success_message)\n\nfunc _write_head_diagnostic(message: String) -> void:\n	var file := FileAccess.open(\"user://mobile_debug.log\", FileAccess.READ_WRITE)\n	if file == null:\n		file = FileAccess.open(\"user://mobile_debug.log\", FileAccess.WRITE)\n	if file == null:\n		push_error(\"Could not write Android head diagnostic log: %s\" % error_string(FileAccess.get_open_error()))\n		return\n	file.seek_end()\n	file.store_line(\"[%d] %s\" % [Time.get_ticks_msec(), message])\n	file.close()
+	# Load through ResourceLoader so Android uses the imported resource in the PCK.
+	var imported_head := load(\"res://player/soldier/mat/soldier_head.png\") as Texture2D
+	if imported_head == null:
+		var failure_message := \"ANDROID_HEAD_TEXTURE | RESOURCE_LOAD_FAILED\"
+		push_error(failure_message)
+		_write_head_diagnostic(failure_message)
+		return
+	var head_image := imported_head.get_image()
+	if head_image.is_empty():
+		var failure_message := \"ANDROID_HEAD_TEXTURE | IMPORTED_IMAGE_EMPTY\"
+		push_error(failure_message)
+		_write_head_diagnostic(failure_message)
+		return
+	var head_texture := ImageTexture.create_from_image(head_image)
+	var head_material := StandardMaterial3D.new()
+	head_material.resource_name = \"Soldier Head Runtime Image\"
+	head_material.albedo_texture = head_texture
+	head_material.roughness = 0.95
+	soldier_mesh.set_surface_override_material(2, head_material)
+	var success_message := \"ANDROID_HEAD_TEXTURE | RESOURCE_IMAGE_LOADED | size=%s | surface=2\" % str(head_image.get_size())
+	print(success_message)
+	_write_head_diagnostic(success_message)
+
+func _write_head_diagnostic(message: String) -> void:
+	var file := FileAccess.open(\"user://mobile_debug.log\", FileAccess.READ_WRITE)
+	if file == null:
+		file = FileAccess.open(\"user://mobile_debug.log\", FileAccess.WRITE)
+	if file == null:
+		push_error(\"Could not write Android head diagnostic log: %s\" % error_string(FileAccess.get_open_error()))
+		return
+	file.seek_end()
+	file.store_line(\"[%d] %s\" % [Time.get_ticks_msec(), message])
+	file.close()
 [sub_resource type="Skin" id="Skin_fkeuq"]
 resource_name = "Skin"
 bind_count = 6
