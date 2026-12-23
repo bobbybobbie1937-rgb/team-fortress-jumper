@@ -8,6 +8,9 @@ const MAIN_MENU_SCENE := "res://ui/MainMenu.tscn"
 const NOCLIP_BUTTON := Vector2(0.75, 0.50)
 const BOT_BUTTON := Vector2(0.75, 0.65)
 const CAM_BUTTON := Vector2(0.75, 0.35)
+const MAP_F2_BUTTON := Vector2(0.10, 0.16)
+const MAP_CTRL_F2_BUTTON := Vector2(0.10, 0.27)
+const MAP_SHIFT_F2_BUTTON := Vector2(0.10, 0.38)
 const SETTINGS_SLIDER_Y := 0.52
 const BUTTON_RADIUS := 43.0
 const WEAPON_RADIUS := 22.0
@@ -92,6 +95,12 @@ func _begin_touch(index: int, pos: Vector2) -> void:
 		elif _settings_slider_hit(pos, viewport_size):
 			settings_touch_id = index
 			_update_sensitivity(pos)
+		get_viewport().set_input_as_handled()
+		return
+
+	var map_button := _map_button_at(pos, viewport_size)
+	if map_button != "":
+		_change_map(map_button)
 		get_viewport().set_input_as_handled()
 		return
 
@@ -186,6 +195,33 @@ func _button_at(pos: Vector2, viewport_size: Vector2) -> String:
 			return "weapon%d" % (slot + 1)
 	return ""
 
+func _map_button_at(pos: Vector2, viewport_size: Vector2) -> String:
+	if pos.distance_to(_point(MAP_F2_BUTTON, viewport_size)) < 37.0:
+		return "f2"
+	if pos.distance_to(_point(MAP_CTRL_F2_BUTTON, viewport_size)) < 37.0:
+		return "ctrl_f2"
+	if pos.distance_to(_point(MAP_SHIFT_F2_BUTTON, viewport_size)) < 37.0:
+		return "shift_f2"
+	return ""
+
+func _change_map(map_button: String) -> void:
+	var game := get_tree().current_scene
+	if game == null or not game.has_method("set"):
+		_log_debug("MAP_CHANGE_FAILED | game scene unavailable")
+		return
+	var map_path := "res://maps/ItemTest.tscn"
+	match map_button:
+		"ctrl_f2":
+			map_path = "res://maps/KOTHHarvestFinal.tscn"
+		"shift_f2":
+			map_path = "res://maps/PLMinepit.tscn"
+	if not ResourceLoader.exists(map_path):
+		_log_debug("MAP_CHANGE_FAILED | missing map=%s" % map_path)
+		return
+	var map_resource := load(map_path)
+	game.set("map_scene", map_resource)
+	_log_debug("MAP_CHANGED | shortcut=%s | map=%s" % [map_button, map_path])
+
 func _toggle_noclip() -> void:
 	var player := Player.local
 	if player == null:
@@ -264,6 +300,9 @@ func _draw() -> void:
 	_draw_button(_point(Vector2(0.76, 0.88), viewport_size), "CROUCH", "crouch")
 	_draw_button(_point(Vector2(0.88, 0.49), viewport_size), "FIRE", "fire")
 	_draw_button(_point(CAM_BUTTON, viewport_size), "CAM", "cam")
+	_draw_button(_point(MAP_F2_BUTTON, viewport_size), "F2", "map_f2")
+	_draw_button(_point(MAP_CTRL_F2_BUTTON, viewport_size), "CTRL+F2", "map_ctrl_f2")
+	_draw_button(_point(MAP_SHIFT_F2_BUTTON, viewport_size), "SHIFT+F2", "map_shift_f2")
 	_draw_button(_point(NOCLIP_BUTTON, viewport_size), "N", "noclip")
 	_draw_button(_point(BOT_BUTTON, viewport_size), "BOT", "bot")
 	for slot in range(4):
@@ -277,7 +316,7 @@ func _draw_button(center: Vector2, label: String, key: String) -> void:
 	if key == "noclip":
 		var player := Player.local
 		active = player != null and player.noclip_enabled
-	var radius := WEAPON_RADIUS if key.begins_with("weapon") else (34.0 if key in ["noclip", "bot", "cam"] else (44.0 if key == "crouch" else BUTTON_RADIUS))
+	var radius := WEAPON_RADIUS if key.begins_with("weapon") else (30.0 if key in ["map_f2", "map_ctrl_f2", "map_shift_f2"] else (34.0 if key in ["noclip", "bot", "cam"] else (44.0 if key == "crouch" else BUTTON_RADIUS)))
 	if key == "menu":
 		radius = 40.0
 	var fill := Color(0.18, 0.48, 0.72, 0.82) if active else Color(0.08, 0.10, 0.13, 0.55)
