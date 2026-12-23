@@ -366,6 +366,22 @@ func _draw_debug_menu(viewport_size: Vector2) -> void:
 	draw_rect(panel, Color.BLACK, false, 3.0)
 	var font := ThemeDB.fallback_font
 	draw_string(font, panel.position + Vector2(18.0, 32.0), "DEBUG MENU", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
+	var player := Player.local
+	var noclip_state := "OFF"
+	var bunny_state := "OFF"
+	if player != null:
+		noclip_state = "ON" if player.noclip_enabled else "OFF"
+		bunny_state = "ON" if player.debug_allow_bunny_hopping else "OFF"
+	var camera_state := "UNAVAILABLE"
+	var game := get_tree().current_scene
+	if game != null:
+		var debugger := game.get_node_or_null("PlayerDebugger")
+		if debugger != null:
+			var camera_names := ["FIRST PERSON", "THIRD PERSON", "FRONT", "TOP DOWN"]
+			var camera_index := clampi(int(debugger.view_mode), 0, camera_names.size() - 1)
+			camera_state = camera_names[camera_index]
+	var status_text := "NOCLIP: %s     BUNNY HOP: %s     CAMERA: %s" % [noclip_state, bunny_state, camera_state]
+	draw_string(font, panel.position + Vector2(18.0, 61.0), status_text, HORIZONTAL_ALIGNMENT_LEFT, panel.size.x - 36.0, 14, Color(0.88, 0.91, 0.95, 1.0))
 	var labels := {"map1":"MAP 1", "map2":"MAP 2", "map3":"MAP 3", "camera":"CHANGE CAMERA MODE", "noclip":"NOCLIP", "bot":"SPAWN DUMMY", "bunny":"TOGGLE BUNNY HOPPING", "restart":"RESTART"}
 	var buttons := _debug_button_rects(viewport_size)
 	for key in buttons:
