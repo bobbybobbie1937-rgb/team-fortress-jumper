@@ -205,18 +205,18 @@ func _debug_panel_rect(viewport_size: Vector2) -> Rect2:
 func _debug_button_rects(viewport_size: Vector2) -> Dictionary:
 	var x := viewport_size.x * 0.06
 	var y := viewport_size.y * 0.33
-	var w := viewport_size.x * 0.21
+	var w := viewport_size.x * 0.12
 	var h := viewport_size.y * 0.10
-	var gap := viewport_size.x * 0.012
+	var gap := viewport_size.x * 0.008
 	return {
 		"map1": Rect2(Vector2(x, y), Vector2(w, h)),
 		"map2": Rect2(Vector2(x + w + gap, y), Vector2(w, h)),
 		"map3": Rect2(Vector2(x + (w + gap) * 2.0, y), Vector2(w, h)),
-		"camera": Rect2(Vector2(x + (w + gap) * 3.0, y), Vector2(w * 1.65, h)),
-		"noclip": Rect2(Vector2(x + (w + gap) * 3.0 + w * 1.65 + gap, y), Vector2(w, h)),
-		"bot": Rect2(Vector2(x, y + h + gap), Vector2(w * 1.9, h)),
-		"bunny": Rect2(Vector2(x + w * 1.95, y + h + gap), Vector2(w * 2.5, h)),
-		"restart": Rect2(Vector2(x + w * 4.5, y + h + gap), Vector2(w, h))
+		"camera": Rect2(Vector2(x + (w + gap) * 3.0, y), Vector2(w * 1.9, h)),
+		"noclip": Rect2(Vector2(x + (w + gap) * 3.0 + w * 1.9 + gap, y), Vector2(w, h)),
+		"bot": Rect2(Vector2(x, y + h + gap), Vector2(w * 1.7, h)),
+		"bunny": Rect2(Vector2(x + w * 1.8, y + h + gap), Vector2(w * 2.2, h)),
+		"restart": Rect2(Vector2(x + w * 4.1, y + h + gap), Vector2(w, h))
 	}
 
 func _debug_menu_hit(pos: Vector2, viewport_size: Vector2) -> void:
