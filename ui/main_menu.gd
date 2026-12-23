@@ -43,8 +43,8 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		# Android may synthesize a mouse click for the same touchscreen tap.
 		# Ignore that duplicate, especially after BACK has returned to the main page.
-		var same_touch := event.position.distance_to(last_touch_position) < 32.0
-		var recent_touch := Time.get_ticks_msec() - last_touch_time_msec < 500
+		var same_touch: bool = event.position.distance_to(last_touch_position) < 32.0
+		var recent_touch: bool = Time.get_ticks_msec() - last_touch_time_msec < 500
 		if not (same_touch and recent_touch):
 			_handle_press(event.position)
 		get_viewport().set_input_as_handled()
