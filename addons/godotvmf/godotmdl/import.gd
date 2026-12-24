@@ -75,7 +75,18 @@ func error_condition(condition: bool, message: String):
 	return condition;
 
 func _import(mdl_path: String, save_path: String, options: Dictionary, _platform_variants, _gen_files):
-	var vtx_path = mdl_path.replace(".mdl", ".vtx");
+	# Source models may ship their hardware-specific VTX files with suffixes.
+	# Prefer the generic filename, then the modern DX90 variant, DX80, and software.
+	var vtx_path = mdl_path.replace(".mdl", ".vtx")
+	if not FileAccess.file_exists(vtx_path):
+		for suffix in [".dx90.vtx", ".dx80.vtx", ".sw.vtx"]:
+			var candidate = mdl_path.replace(".mdl", suffix)
+			if FileAccess.file_exists(candidate):
+				vtx_path = candidate
+				break
+	if not FileAccess.file_exists(vtx_path):
+		push_error("No VTX companion file found for MDL: " + mdl_path)
+		return ERR_FILE_NOT_FOUND;
 	var vvd_path = mdl_path.replace(".mdl", ".vvd");
 	var phy_path = mdl_path.replace(".mdl", ".phy");
 	# TODO: Add support for animations
