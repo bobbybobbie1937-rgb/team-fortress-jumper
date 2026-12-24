@@ -1,0 +1,1 @@
+Scout source assets folder
