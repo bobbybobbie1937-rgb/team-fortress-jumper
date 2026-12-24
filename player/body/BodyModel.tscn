@@ -30,6 +30,7 @@ extends Node3D
 		animation_tree.player = player
 
 func _ready() -> void:
+	_write_head_diagnostic("BODYMODEL_READY_ENTERED | node=%s | mesh_found=%s" % [str(get_path()), str(soldier_mesh != null)])
 	# Load through ResourceLoader so Android uses the imported resource in the PCK.
 	var imported_head := load(\"res://player/soldier/mat/soldier_head.png\") as Texture2D
 	if imported_head == null:
