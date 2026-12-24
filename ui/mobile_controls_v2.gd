@@ -84,7 +84,9 @@ func _input(event: InputEvent) -> void:
 func _begin_touch(index: int, pos: Vector2) -> void:
 	var viewport_size := get_viewport_rect().size
 	if diagnostic_open:
-		diagnostic_open = false
+		if _diagnostics_close_rect(viewport_size).has_point(pos):
+			diagnostic_open = false
+			_log_debug("DIAGNOSTIC_SCREEN_CLOSED")
 		get_viewport().set_input_as_handled()
 		return
 
@@ -406,12 +408,24 @@ func _draw_debug_menu(viewport_size: Vector2) -> void:
 		draw_string(font, rect.position + Vector2(maxf(5.0, (rect.size.x - text_width) * 0.5), rect.size.y * 0.62), label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
 
 
+func _diagnostics_panel_rect(viewport_size: Vector2) -> Rect2:
+	return Rect2(viewport_size * Vector2(0.05, 0.08), viewport_size * Vector2(0.90, 0.84))
+
+func _diagnostics_close_rect(viewport_size: Vector2) -> Rect2:
+	var panel := _diagnostics_panel_rect(viewport_size)
+	return Rect2(Vector2(panel.end.x - 58.0, panel.position.y + 12.0), Vector2(42.0, 42.0))
+
 func _draw_diagnostics(viewport_size: Vector2) -> void:
-	var panel := Rect2(viewport_size * Vector2(0.05, 0.08), viewport_size * Vector2(0.90, 0.84))
+	var panel := _diagnostics_panel_rect(viewport_size)
 	draw_rect(panel, Color(0.025, 0.035, 0.05, 0.98), true)
 	draw_rect(panel, Color(0.75, 0.85, 0.95, 0.95), false, 2.0)
 	var font := ThemeDB.fallback_font
-	draw_string(font, panel.position + Vector2(18.0, 34.0), "ANDROID DIAGNOSTICS - TAP TO CLOSE", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
+	draw_string(font, panel.position + Vector2(18.0, 34.0), "ANDROID DIAGNOSTICS", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
+	var close_rect := _diagnostics_close_rect(viewport_size)
+	draw_rect(close_rect, Color(0.58, 0.16, 0.16, 0.98), true)
+	draw_rect(close_rect, Color(1.0, 0.88, 0.88, 0.95), false, 1.5)
+	draw_line(close_rect.position + Vector2(11.0, 9.0), close_rect.position + close_rect.size - Vector2(11.0, 9.0), Color.WHITE, 3.0)
+	draw_line(Vector2(close_rect.end.x - 11.0, close_rect.position.y + 9.0), Vector2(close_rect.position.x + 11.0, close_rect.end.y - 9.0), Color.WHITE, 3.0)
 	var log_text := "No diagnostic log found yet."
 	var file := FileAccess.open("user://mobile_debug.log", FileAccess.READ)
 	if file != null:
