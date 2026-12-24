@@ -45,8 +45,14 @@ HSP: %s
 			if not get_tree().process_frame.is_connected(_debug_draw):
 				get_tree().process_frame.connect(_debug_draw, CONNECT_DEFERRED)
 		else:
-			camera.queue_free()
-			get_tree().process_frame.disconnect(_debug_draw)
+			if is_instance_valid(camera):
+				camera.queue_free()
+			camera = null
+			var original_camera := player.get_node_or_null("Pivot/Camera") as Camera3D
+			if original_camera:
+				original_camera.make_current()
+			if get_tree().process_frame.is_connected(_debug_draw):
+				get_tree().process_frame.disconnect(_debug_draw)
 			player.debug_show_collision_hull = false
 @export var mute := false:
 	set(new):
