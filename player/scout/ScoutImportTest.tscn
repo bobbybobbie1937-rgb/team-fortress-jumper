@@ -1,0 +1,16 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://player/scout/scout.mdl" id="1_scout"]
+
+[node name="ScoutImportTest" type="Node3D"]
+
+[node name="Scout" parent="." instance=ExtResource("1_scout")]
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0, 1.1, 3.5)
+rotation_degrees = Vector3(-8, 0, 0)
+current = true
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-45, 30, 0)
+shadow_enabled = true
