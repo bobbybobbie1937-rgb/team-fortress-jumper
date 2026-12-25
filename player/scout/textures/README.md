@@ -1,0 +1,1 @@
+Scout texture files (PNG).
