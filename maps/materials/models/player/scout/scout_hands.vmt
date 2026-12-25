@@ -1,0 +1,8 @@
+"VertexLitGeneric"
+{
+  "$basetexture" "models/player/scout/scout_hands"
+  "$bumpmap" "models/player/scout/scout_hands_normal"
+  "$phong" "1"
+  "$phongexponent" "10"
+  "$phongboost" "0.05"
+}

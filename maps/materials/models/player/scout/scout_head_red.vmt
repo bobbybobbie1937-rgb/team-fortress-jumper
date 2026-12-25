@@ -1,0 +1,7 @@
+"VertexLitGeneric"
+{
+  "$basetexture" "models/player/scout/scout_head"
+  "$phong" "1"
+  "$phongexponent" "20"
+  "$phongboost" "0.3"
+}
