@@ -38,11 +38,11 @@ func _ready() -> void:
 		print("Scout eye test: applied experimental EyeRefract approximation to ", found, " eye mesh(es).")
 
 func _load_vtf(path: String) -> Texture2D:
-	var vtf := VTFLoader.create(path)
-	if not vtf:
+	var vtf: VTFLoader = VTFLoader.create(path)
+	if vtf == null:
 		push_error("Scout eye test: failed to open " + path)
 		return null
-	var texture := vtf.compile_texture(VTFLoader.SRGBConversionMethod.DURING_IMPORT) as Texture2D
+	var texture: Texture2D = vtf.compile_texture(VTFLoader.SRGBConversionMethod.DURING_IMPORT) as Texture2D
 	vtf.done()
 	return texture
 
