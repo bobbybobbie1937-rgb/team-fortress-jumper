@@ -281,7 +281,8 @@ func _read_frame(frame, srgb_conversion_method: SRGBConversionMethod):
 	var img := Image.create_from_data(width, height, use_mipmaps, format, data);
 
 	if srgb_conversion_method == SRGBConversionMethod.DURING_IMPORT:
-		img.decompress();
+		if img.is_compressed():
+			img.decompress();
 		img.compress(Image.COMPRESS_S3TC);
 
 	alpha = flags & Flags.TEXTUREFLAGS_ONEBITALPHA or flags & Flags.TEXTUREFLAGS_EIGHTBITALPHA;
