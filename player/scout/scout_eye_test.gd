@@ -15,14 +15,16 @@ func _ready() -> void:
 	var iris := _load_vtf("res://bug_reports/eye-iris-blue.vtf")
 	var ao := _load_vtf("res://bug_reports/eye-extra.vtf")
 	var cornea := _load_vtf("res://bug_reports/eye-cornea.vtf")
+	var lightwarp := _load_vtf("res://bug_reports/eye_lightwarp.vtf")
 
-	if not iris or not ao or not cornea:
+	if not iris or not ao or not cornea or not lightwarp:
 		push_error("Scout eye test: one or more required VTF textures could not be loaded.")
 		return
 
 	_eye_material.set_shader_parameter("iris_texture", iris)
 	_eye_material.set_shader_parameter("ambient_occlusion_texture", ao)
 	_eye_material.set_shader_parameter("cornea_texture", cornea)
+	_eye_material.set_shader_parameter("lightwarp_texture", lightwarp)
 
 	var root := get_node_or_null(model_root)
 	if not root:
