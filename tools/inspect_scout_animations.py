@@ -22,7 +22,7 @@ def f32(data, off):
 def cstr(data, off):
     if off < 0 or off >= len(data):
         return ""
-    end = data.find(b"\\0", off)
+    end = data.find(b"\0", off)
     if end < 0:
         end = len(data)
     return data[off:end].decode("ascii", errors="replace")
@@ -114,7 +114,7 @@ report = {
     "animations": animations,
     "sequences": sequences,
 }
-(OUT / "scout_animation_report.json").write_text(json.dumps(report, indent=2) + "\\n")
+(OUT / "scout_animation_report.json").write_text(json.dumps(report, indent=2) + "\n")
 lines = [
     "# Scout animation MDL inspection",
     "",
@@ -132,5 +132,5 @@ for a in animations:
 lines += ["", "## Sequences"]
 for q in sequences:
     lines.append(f"- **{q['label']}** — activity '{q['activity_name']}'; blends {q['num_blends']}; animation indices {q['blend_animation_indices']}.")
-(OUT / "README.md").write_text("\\n".join(lines) + "\\n")
-print("\\n".join(lines))
+(OUT / "README.md").write_text("\n".join(lines) + "\n")
+print("\n".join(lines))
