@@ -100,6 +100,8 @@ static var formatLabels:
 
 static var format_map:
 	get: return {
+		"3": Image.Format.FORMAT_RGB8,
+		"12": Image.Format.FORMAT_RGBA8,
 		"13": Image.Format.FORMAT_DXT1,
 		"14": Image.Format.FORMAT_DXT3,
 		"15": Image.Format.FORMAT_DXT5,
@@ -107,6 +109,8 @@ static var format_map:
 
 static var supported_formats:
 	get: return [
+		ImageFormat.IMAGE_FORMAT_BGR888,
+		ImageFormat.IMAGE_FORMAT_BGRA8888,
 		ImageFormat.IMAGE_FORMAT_DXT1,
 		ImageFormat.IMAGE_FORMAT_DXT3,
 		ImageFormat.IMAGE_FORMAT_DXT5,
@@ -240,6 +244,11 @@ func _read_frame(frame, srgb_conversion_method: SRGBConversionMethod):
 	var data = PackedByteArray();
 	var byteRead = 0;
 	var is_dxt_1 = hires_image_format == ImageFormat.IMAGE_FORMAT_DXT1;
+	var is_compressed = hires_image_format in [
+		ImageFormat.IMAGE_FORMAT_DXT1,
+		ImageFormat.IMAGE_FORMAT_DXT3,
+		ImageFormat.IMAGE_FORMAT_DXT5,
+	];
 	var format = format_map[str(hires_image_format)];
 	var use_mipmaps = not (flags & Flags.TEXTUREFLAGS_NOMIP);
 	frame = frames - 1 - frame;
@@ -247,14 +256,27 @@ func _read_frame(frame, srgb_conversion_method: SRGBConversionMethod):
 	for i in range(mipmap_count):
 		var mipWidth = max(1, width >> i);
 		var mipHeight = max(1, height >> i);
+		var mip_size: int;
 
-		var multiplier = 8 if is_dxt_1 else 16;
-		var mip_size = max(1, mipWidth / 4) * max(1, mipHeight / 4) * multiplier;
+		if is_compressed:
+			var multiplier = 8 if is_dxt_1 else 16;
+			mip_size = max(1, mipWidth / 4) * max(1, mipHeight / 4) * multiplier;
+		else:
+			var bytes_per_pixel = 3 if hires_image_format == ImageFormat.IMAGE_FORMAT_BGR888 else 4;
+			mip_size = mipWidth * mipHeight * bytes_per_pixel;
 
 		file.seek(file.get_length() - byteRead - mip_size - mip_size * frame);
 		data += file.get_buffer(mip_size);
 
 		byteRead += mip_size + mip_size * (frames - 1);
+
+	# VTF's uncompressed BGR/BGRA channel order must be converted to Godot RGB/RGBA.
+	if hires_image_format == ImageFormat.IMAGE_FORMAT_BGR888 or hires_image_format == ImageFormat.IMAGE_FORMAT_BGRA8888:
+		var bytes_per_pixel = 3 if hires_image_format == ImageFormat.IMAGE_FORMAT_BGR888 else 4;
+		for pixel_offset in range(0, data.size(), bytes_per_pixel):
+			var blue = data[pixel_offset];
+			data[pixel_offset] = data[pixel_offset + 2];
+			data[pixel_offset + 2] = blue;
 
 	var img := Image.create_from_data(width, height, use_mipmaps, format, data);
 
