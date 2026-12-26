@@ -2,6 +2,11 @@ name: Inspect Scout animations
 
 on:
   workflow_dispatch:
+  push:
+    branches: [android-port]
+    paths:
+      - '.github/workflows/inspect-scout-animations.yml'
+      - 'tools/inspect_scout_animations.py'
 
 permissions:
   contents: read
