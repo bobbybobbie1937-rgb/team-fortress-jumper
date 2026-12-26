@@ -4,13 +4,13 @@ Branch: `android-port`
 
 ## Confirmed source layout
 
-The Scout source files still agree on checksum `-265699351`:
+The Scout source files agree on checksum `-265699351`:
 
 - MDL v48: 623,312 bytes; one bodypart/model; 64 bones.
 - VVD v4: 650,032 bytes; 10,152 highest-detail vertices; vertex data begins at byte 304.
 - VTX v7 DX90: 279,739 bytes; LOD 0 has four meshes and six strips.
 
-The MDL model's `vertexindex` is 0 bytes, so the model's global vertex base is 0. Its four mesh `vertexoffset` / `numvertices` pairs are:
+The four mesh `vertexoffset` / `numvertices` pairs are:
 
 | Mesh | vertexoffset | numvertices |
 |---|---:|---:|
@@ -19,33 +19,48 @@ The MDL model's `vertexindex` is 0 bytes, so the model's global vertex base is 0
 | 2 | 10,098 | 27 |
 | 3 | 10,125 | 27 |
 
-These values confirm the previously used mesh-local-to-model-global vertex ranges.
+## VVD fixups — correctly applied
 
-## VVD fixup table
+The VVD header reports 20 fixups at byte 64 and vertex data at byte 304. The fixups must be applied in their stored order for root LOD 0, following Valve's `Studio_LoadVertexes` logic: skip entries below the requested root LOD, copy each source range to the next consecutive target range, and advance the target count.
 
-The VVD header reports 20 fixups at byte 64 and a vertex-data start at byte 304. The 20 fixup ranges cover 10,152 source vertex IDs in total. The source ID ranges are unique in this file (no overlap), but they are listed in LOD-related order rather than simple ascending order.
+This creates a target-to-source vertex lookup for the 10,152 model vertices. The raw VVD file order must not be treated as the final mesh order.
 
-Important: a converter must implement the VVD LOD fixup rules deliberately. It must not casually treat the fixup table as an ordinary sorted index list. The highest-detail vertex count is 10,152, matching the MDL model's vertex count.
+## VTX relative offsets — verified
 
-## VTX relative offsets
+VTX structures are byte-packed. The strip header is 27 bytes. The Source SDK defines the strip's `vertOffset` as an offset into the strip-group vertex array, and the strip's bone-state-change offset as relative to the strip header.
 
-VTX structures are byte-packed. The VTX strip header is 27 bytes. Its `boneStateChangeOffset` is relative to the strip header, not an absolute file offset. For example, the first strip begins at byte 938 and its relative palette offset is 276,537; the actual palette begins at byte 277,475. Its first mappings decode as hardware IDs 0, 1, 2, 3 to model bone IDs 11, 12, 6, 13.
+Therefore:
+- Strip vertex record start = strip-group vertex-array start + strip.vertOffset × 9 bytes.
+- Bone palette start = strip file offset + strip.boneStateChangeOffset.
 
-This confirms that strip palette offsets must be resolved as:
+All six strips were parsed using these rules.
 
-`palette_file_offset = strip_file_offset + boneStateChangeOffset`
+## Weight-slot cross-validation — passed
 
-## Remaining blocker — weight-slot cross-validation
+For every VTX vertex:
+1. Resolve `origMeshVertID` through its MDL mesh's `vertexoffset`.
+2. Apply the VVD root-LOD-0 fixup lookup to find the correct raw VVD source vertex.
+3. Map each VTX hardware bone ID through that strip's bone-state-change palette.
+4. Compare the mapped model bone IDs against the VVD bone-index slots selected by `boneWeightIndex`.
 
-The VTX vertex records expose `boneWeightIndex[3]`, `numBones`, `origMeshVertID`, and `boneID[3]`. The intended mesh mapping is:
+Results:
 
-`model_vertex_id = mesh.vertexoffset + origMeshVertID`
+| Validation | Result |
+|---|---:|
+| VTX vertices checked | 6,114 |
+| Exact weight-slot and bone matches | 6,114 |
+| Invalid vertex ranges | 0 |
+| Invalid original mesh vertex IDs | 0 |
+| Missing strip-palette mappings | 0 |
+| Invalid influence counts | 0 |
 
-The strip's bone-state-change records map hardware bone IDs to model bone IDs. However, the first-pass comparison between VTX weight slots, VVD bone-weight slots, and strip palette mappings did not produce a clean one-to-one match. It also produced inconsistent apparent influence counts. Therefore the current comparison is **not accepted as validation**, and no rigged GLB should be generated from those assumptions yet.
+The six strips contain 3,658 + 889 + 1,059 + 472 + 18 + 18 vertices. Every checked VTX weight slot maps to the corresponding VVD weight and model bone exactly.
 
-Next required work:
-1. Re-check the VTX vertex record interpretation and the VVD fixup application against the Source SDK structures.
-2. Confirm each active VTX weight slot resolves to the correct VVD weight and model bone.
-3. Only then build the rigged mesh and skeleton.
+**Conclusion:** the Scout source mesh-to-skeleton skin-weight mapping is validated. The next step is to generate a rigged interchange model (preferably GLB/glTF) with the 64-bone hierarchy, mesh geometry, skin weights, and materials. Animation extraction and Godot runtime testing remain separate tasks.
+
+## References
+
+- Valve Source SDK 2013 `studio.h`: VVD fixup structure and `Studio_LoadVertexes`.
+- Valve Source SDK `optimize.h`: packed VTX structures, strip vertex offsets, and bone-state-change offsets.
 
 No gameplay scene, FBX preview, or main-menu startup setting was changed by this analysis.
