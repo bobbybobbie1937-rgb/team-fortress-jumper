@@ -1,0 +1,28 @@
+name: Inspect Scout animations
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-scout-animations:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out android-port
+        uses: actions/checkout@v4
+        with:
+          ref: android-port
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Inspect Scout animation MDL
+        run: python tools/inspect_scout_animations.py
+      - name: Upload inspection report
+        uses: actions/upload-artifact@v4
+        with:
+          name: scout-animation-inspection
+          path: scout-animation-inspection/
+          if-no-files-found: error
