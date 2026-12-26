@@ -10,6 +10,7 @@ var mdl: MDLReader;
 var vtx: VTXReader;
 var vvd: VVDReader;
 var phy: PHYReader;
+var surface_material_slots: Array[int] = [];
 
 var scale: float:
 	get: return options.scale if not options.use_global_scale else VMFConfig.import.scale;
@@ -102,6 +103,7 @@ func process_mesh(mesh: VTXReader.VTXMesh, body_part_index: int, model_index: in
 			st.add_index(indice);
 
 		st.commit(array_mesh);
+		surface_material_slots.append(mdl_mesh.material);
 
 func create_occluder():
 	if not options.generate_occluder: return;
@@ -240,35 +242,42 @@ func setup_skeleton():
 	skeleton.set_owner(mesh_instance);
 
 func assign_materials():
-	var materials = [];
-	var skin = 0;
-	var mesh = mesh_instance.mesh;
-	
+	# Keep one entry per MDL texture so skin-family texture indexes never shift.
+	var texture_materials: Array = [];
 
 	for tex in mdl.textures:
+		var resolved_material: Material = null;
+		# A model can list multiple texture directories. Use the first matching VMT.
 		for dir in mdl.textureDirs:
-			var path = VMFUtils.normalize_path(dir + "/" + tex.name);
-			if not VMTLoader.has_material(path.to_lower()): continue;
-			var material = VMTLoader.get_material(path.to_lower());
-			if not material: continue;
-			materials.append(material);
+			var path = VMFUtils.normalize_path(dir + "/" + tex.name).to_lower();
+			if not VMTLoader.has_material(path): continue;
+			resolved_material = VMTLoader.get_material(path);
+			if resolved_material: break;
+		texture_materials.append(resolved_material);
 
 	var surfaces = mesh_instance.mesh.get_surface_count();
 	var skin_id = 0;
 	for skin_family in mdl.skin_families:
-		var skin_materials = [];
+		var skin_materials: Array = [];
 		skin_materials.resize(surfaces);
 
-		for i in range(surfaces):
-			if i >= skin_family.size(): continue;
-			var material_index = skin_family[i];
-			if material_index > materials.size() - 1: continue;
-			skin_materials.set(i, materials[material_index]);
+		for surface_idx in range(surfaces):
+			if surface_idx >= surface_material_slots.size(): continue;
+			# MDLMesh.material is a material-slot index. The skin family maps
+			# that slot to an MDL texture index.
+			var material_slot = surface_material_slots[surface_idx];
+			if material_slot < 0 or material_slot >= skin_family.size(): continue;
+			var texture_index = skin_family[material_slot];
+			if texture_index < 0 or texture_index >= texture_materials.size(): continue;
+			var material = texture_materials[texture_index];
+			if material:
+				skin_materials[surface_idx] = material;
 
 		mesh_instance.set_meta("skin_" + str(skin_id), skin_materials);
 		skin_id += 1;
-	
-	apply_skin(mesh_instance, 0, true);
+
+	if mdl.skin_families.size() > 0:
+		apply_skin(mesh_instance, 0, true);
 
 func generate_lods():
 	if not options.get("generate_lods", false): return;
