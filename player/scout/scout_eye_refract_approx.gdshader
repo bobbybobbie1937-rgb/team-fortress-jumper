@@ -22,3 +22,14 @@ void fragment() {
     NORMAL_MAP = normalize(vec3(normal_xy, normal_z));
     NORMAL_MAP_DEPTH = cornea_normal_strength;
 }
+
+uniform sampler2D lightwarp_texture : source_color, filter_linear;
+void light() {
+    float ndotl = max(dot(NORMAL, LIGHT), 0.0);
+    vec3 warp = texture(lightwarp_texture, vec2(ndotl, 0.5)).rgb;
+    DIFFUSE_LIGHT += ALBEDO * LIGHT_COLOR * ATTENUATION * warp * ndotl;
+
+    vec3 half_vector = normalize(LIGHT + VIEW);
+    float highlight = pow(max(dot(NORMAL, half_vector), 0.0), 48.0);
+    SPECULAR_LIGHT += highlight * LIGHT_COLOR * ATTENUATION * 0.25;
+}
