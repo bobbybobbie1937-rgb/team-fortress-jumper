@@ -1,0 +1,20 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://bug_reports/Scout.fbx" id="1_model"]
+[ext_resource type="Script" path="res://player/scout/scout_eye_test.gd" id="2_eye_test"]
+
+[node name="ScoutFbxEyeTest" type="Node3D"]
+script = ExtResource("2_eye_test")
+model_root = NodePath("ScoutFBX")
+
+[node name="ScoutFBX" parent="." instance=ExtResource("1_model")]
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0, 1.1, 1.65)
+rotation_degrees = Vector3(-8, 0, 0)
+fov = 55.0
+current = true
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-45, 30, 0)
+shadow_enabled = true
