@@ -4,6 +4,7 @@ render_mode cull_back;
 uniform sampler2D iris_texture : source_color, filter_linear_mipmap;
 uniform sampler2D ambient_occlusion_texture : source_color, filter_linear_mipmap;
 uniform sampler2D cornea_texture : filter_linear_mipmap;
+uniform sampler2D lightwarp_texture : source_color, filter_linear;
 uniform float cornea_normal_strength : hint_range(0.0, 2.0) = 0.35;
 uniform float eye_roughness : hint_range(0.0, 1.0) = 0.16;
 
@@ -23,7 +24,6 @@ void fragment() {
     NORMAL_MAP_DEPTH = cornea_normal_strength;
 }
 
-uniform sampler2D lightwarp_texture : source_color, filter_linear;
 void light() {
     float ndotl = max(dot(NORMAL, LIGHT), 0.0);
     vec3 warp = texture(lightwarp_texture, vec2(ndotl, 0.5)).rgb;
